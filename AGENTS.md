@@ -26,7 +26,7 @@ the usual changes; follow the nearest one.
   everything under `/cases/`. Put an action with a narrower level under its
   own prefix (see `docs/RECIPES.md`).
 - After changing routes, run `make generate`. It rewrites
-  `deploy/apps/starterapp/starterapp.caddy` from the route list. Never edit
+  `deploy/apps/caffeine/caffeine.caddy` from the route list. Never edit
   that file by hand; CI fails if it differs from a fresh generation.
 - Read who the person is with `gateway.From(r.Context())`. Never read the
   `Remote-*` headers or any cookie directly, and never trust a name, email or
@@ -101,7 +101,7 @@ the usual changes; follow the nearest one.
   shows each.
 - Secrets live in `.env` on the server, never in code, `app.yaml`, the design
   docs or a commit. Add the setting's name to
-  `deploy/apps/starterapp/.env.example` with the value `CHANGE_ME`.
+  `deploy/apps/caffeine/.env.example` with the value `CHANGE_ME`.
 - Never run other programs (`os/exec`, `os.StartProcess`) or load code at run
   time (`plugin`).
 
@@ -119,7 +119,7 @@ it or what it holds, update `design-docs/`.
 
 ## Files you must not edit
 
-- `deploy/apps/starterapp/starterapp.caddy` and `design-docs/connections.md`,
+- `deploy/apps/caffeine/caffeine.caddy` and `design-docs/connections.md`,
   which are generated.
 - `internal/web/static/js/vendor/`, which is changed only with its
   `VENDOR.json` entry.

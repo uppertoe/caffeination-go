@@ -33,14 +33,14 @@ lint:
 # Regenerate the files built from the code and the manifest. Commit the
 # result; CI fails if these files differ from a fresh generation.
 generate:
-	go run ./cmd/server -caddy > deploy/apps/starterapp/starterapp.caddy
+	go run ./cmd/server -caddy > deploy/apps/caffeine/caffeine.caddy
 	go run ./cmd/server -connections > design-docs/connections.md
 
 check-generated: generate
 	git diff --exit-code -- deploy design-docs
 
 build:
-	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/starterapp ./cmd/server
+	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/caffeine ./cmd/server
 
 image:
-	docker build -t starterapp .
+	docker build -t caffeine .

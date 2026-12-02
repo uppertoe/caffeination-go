@@ -15,8 +15,8 @@ import (
 
 	"github.com/uppertoe/vps-app-kit/gateway"
 
-	"github.com/uppertoe/vps-app-template/internal/config"
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/uppertoe/caffeination-go/internal/config"
+	"github.com/uppertoe/caffeination-go/internal/store"
 )
 
 const origin = "https://starter.example.org"
@@ -29,7 +29,7 @@ func newServer(t *testing.T, site Site) http.Handler {
 	}
 	t.Cleanup(func() { st.Close() })
 	if site.Title == "" {
-		site = Site{Title: "Starter app", Organisation: "Org", ContactEmail: "help@example.org", AuthURL: "https://auth.example.org", DataClass: "none"}
+		site = Site{Title: "Caffeine", Organisation: "Org", ContactEmail: "help@example.org", AuthURL: "https://auth.example.org", DataClass: "none"}
 	}
 	srv, err := New(Deps{Config: config.Config{PublicURL: origin}, Store: st, Log: slog.New(slog.NewTextHandler(os.Stderr, nil)), Site: site})
 	if err != nil {

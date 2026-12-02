@@ -16,9 +16,9 @@ import (
 	"github.com/uppertoe/vps-app-kit/mail"
 	"github.com/uppertoe/vps-app-kit/router"
 
-	"github.com/uppertoe/vps-app-template/brand"
-	"github.com/uppertoe/vps-app-template/internal/config"
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/uppertoe/caffeination-go/brand"
+	"github.com/uppertoe/caffeination-go/internal/config"
+	"github.com/uppertoe/caffeination-go/internal/store"
 )
 
 //go:embed static all:templates

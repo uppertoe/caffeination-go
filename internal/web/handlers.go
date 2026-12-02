@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/uppertoe/caffeination-go/internal/store"
 )
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {

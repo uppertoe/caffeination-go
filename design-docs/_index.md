@@ -1,9 +1,9 @@
 ---
-title: Starter app
+title: Caffeine
 summary: Replace this with one sentence on what the app helps people do.
 status: in development
-contact: Your name
-decided-by: Your name
+contact: Eamonn Upperton
+decided-by: Eamonn Upperton
 weight: 50
 ---
 

@@ -25,11 +25,11 @@ import (
 	"github.com/uppertoe/vps-app-kit/serve"
 	"github.com/uppertoe/vps-app-kit/sqlitex"
 
-	app "github.com/uppertoe/vps-app-template"
-	"github.com/uppertoe/vps-app-template/brand"
-	"github.com/uppertoe/vps-app-template/internal/config"
-	"github.com/uppertoe/vps-app-template/internal/store"
-	"github.com/uppertoe/vps-app-template/internal/web"
+	app "github.com/uppertoe/caffeination-go"
+	"github.com/uppertoe/caffeination-go/brand"
+	"github.com/uppertoe/caffeination-go/internal/config"
+	"github.com/uppertoe/caffeination-go/internal/store"
+	"github.com/uppertoe/caffeination-go/internal/web"
 )
 
 func main() {
@@ -172,6 +172,6 @@ func envOr(k, def string) string {
 }
 
 func fatal(err error) {
-	fmt.Fprintln(os.Stderr, "starterapp:", err)
+	fmt.Fprintln(os.Stderr, "caffeine:", err)
 	os.Exit(1)
 }

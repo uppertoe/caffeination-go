@@ -1,10 +1,10 @@
-# Copy this folder to apps/starterapp/ in the server repo, then pin the image
-# by digest (image: ghcr.io/OWNER/REPO:main@sha256:...). CI moves the "main"
+# Copy this folder to apps/caffeine/ in the server repo, then pin the image
+# by digest (image: ghcr.io/uppertoe/caffeination-go:main@sha256:...). CI moves the "main"
 # tag with every build, and the server repo's Renovate proposes each new
 # digest. Renovate leaves this copy unpinned.
 services:
-  starterapp:
-    image: ghcr.io/OWNER/REPO:main
+  caffeine:
+    image: ghcr.io/uppertoe/caffeination-go:main
     restart: unless-stopped
     # CIS Docker section 5 hardening. The audit and CI check every line.
     user: "65532:65532"
@@ -19,7 +19,7 @@ services:
       - path: ./.env
         required: true
     volumes:
-      - starterapp_data:/data
+      - caffeine_data:/data
     # A person waits on this app, so it does not swap (see the scaffold's
     # docs/04-server-repo.md). Raise the limit only after measuring.
     cgroup_parent: vps-noswap.slice
@@ -34,4 +34,4 @@ services:
     # No ports: Caddy reaches the app on its generated proxy network.
 
 volumes:
-  starterapp_data:
+  caffeine_data:

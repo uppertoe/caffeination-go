@@ -281,7 +281,7 @@ func (s *Server) interactions(ctx context.Context, names []string) ([]interactio
 ```
 
 An API key goes in the server's `.env`, never in code: add
-`EXAMPLE_API_KEY=CHANGE_ME` to `deploy/apps/starterapp/.env.example`, read
+`EXAMPLE_API_KEY=CHANGE_ME` to `deploy/apps/caffeine/.env.example`, read
 it in `internal/config/config.go`, and send it as a header on the request.
 Run `make generate` to update the connections page in the design docs.
 
@@ -342,7 +342,7 @@ moment it needs them. List the group in `app.yaml`:
 
 ```yaml
 members:
-  - starterapp_coordinators
+  - caffeine_coordinators
 ```
 
 Then read the members through `s.members` and send each person their own
@@ -362,7 +362,7 @@ import (
 // emailCoordinators sends one message to each member of the group, read
 // from the sign-in service at the moment of sending.
 func (s *Server) emailCoordinators(ctx context.Context, subject, text string) error {
-	addrs, err := s.members.Members(ctx, "starterapp_coordinators")
+	addrs, err := s.members.Members(ctx, "caffeine_coordinators")
 	if err != nil {
 		return fmt.Errorf("reading the coordinators: %w", err)
 	}

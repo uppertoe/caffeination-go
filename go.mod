@@ -1,4 +1,4 @@
-module github.com/uppertoe/vps-app-template
+module github.com/uppertoe/caffeination-go
 
 go 1.26.0
 

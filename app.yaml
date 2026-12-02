@@ -4,17 +4,17 @@
 # is generated from this file (make generate).
 
 # The folder and service name under apps/ in the server repo.
-name: starterapp
+name: caffeine
 # The app's name as people see it.
-title: Starter app
+title: Caffeine
 # The site is served at <subdomain>.<the server's domain>.
-subdomain: starter
+subdomain: caffeine
 port: 8080
 
 # The most sensitive information the app holds: none, personal or health.
 # A health app shows a warning banner on every page until the file named in
 # health_attestation exists; see compliance/README.md.
-data_class: none
+data_class: personal
 health_attestation: compliance/health-attestation.md
 
 # Outside HTTPS services. Each needs a host, what it is for, and what
