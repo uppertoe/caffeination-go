@@ -2,9 +2,8 @@ package joining
 
 // Joining an order by code, ported from the Python app's
 // tests/test_joining.py: the rules behind each join page, called directly
-// rather than through /join and /j/<code>, which are not part of this port
-// yet. Tests about the join cookie, the pages' wording and the routes
-// themselves wait for the join pages.
+// rather than through /join and /j/<code>. Tests about the join cookie, the
+// pages' wording and the routes themselves are in internal/web/join_test.go.
 
 import (
 	"context"

@@ -514,6 +514,8 @@ func (s *Server) joinPageFor(w http.ResponseWriter, r *http.Request, js *joinSta
 	p.Count, p.MaxDrinks = count, o.MaxDrinks
 	p.DefaultCap = o.MaxDrinks == sharing.DefaultMaxDrinks
 	p.Me = j.User
+	// Python printed None for someone with no usual who asks for it.
+	p.UsualLine = "None"
 	if usual != nil {
 		p.UsualLine = orders.LineFor(&usual.Drink)
 	}

@@ -25,7 +25,9 @@ Exit status 1 when anything differs. Normalisation, applied to both sides:
 - the attributes the CSP rules change are dropped: x-*, :*, @*, hx-on*,
   style, nonce and data-*;
 - <script> and <style> are dropped, and the Go app's site footer;
-- an asset URL becomes its file name, without folder or version;
+- an asset URL, relative or absolute, becomes its file name, without folder
+  or version;
+- the guest form's joiner token, which each app draws at random, is masked;
 - class tokens are sorted, and whitespace is collapsed.
 """
 from __future__ import annotations
@@ -62,7 +64,8 @@ ORIGIN = "http://localhost:8800"
 # ---------------------------------------------------------------- normalising
 
 DROP_ATTR = re.compile(r"^(x-|:|@|hx-on|data-|on[a-z]+$)|^(style|nonce)$")
-ASSET = re.compile(r"^/(?:static|assets|brand)/(?:.*/)?([^/?]+)(?:\?.*)?$")
+# An asset's URL, relative or absolute (the join page's preview image).
+ASSET = re.compile(r"^(?:https?://[^/]+)?/(?:static|assets|brand)/(?:.*/)?([^/?]+)(?:\?.*)?$")
 SKIP = {"script", "style"}
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -99,6 +102,8 @@ class Normaliser(HTMLParser):
                 value = " ".join(sorted(value.split()))
             if a.get("name") == "htmx-config" and name == "content":
                 value = "HTMX-CONFIG"  # the Go app adds the template's security settings
+            if tag == "input" and a.get("name") == "joiner" and name == "value":
+                value = "JOINER"  # a joiner id each app made at random, signed with its own key
             if self.mask_qr and tag == "path" and name == "d" and "qrline" in (a.get("class") or ""):
                 value = "QR"  # drawn from a join code each app made at random
             m = ASSET.match(value)
@@ -203,10 +208,19 @@ class Client:
             h["Origin"] = ORIGIN
             data = urllib.parse.urlencode(form or {}, doseq=True).encode()
             h["Content-Type"] = "application/x-www-form-urlencoded"
+        extra = h.pop("Cookie", None)
         req = urllib.request.Request(self.app.base + path, data=data, method=method, headers=h)
-        if self.cookie and not any(c.name in ("coffee", "__Host-coffee") for c in self.jar):
-            # Until the Go app rewrites it, the device carries the Python cookie.
-            req.add_header("Cookie", "coffee_id=" + self.cookie)
+        # The Cookie header is built here, so that the cookies an app set
+        # (such as the join cookie) go with the person's own and a step's.
+        self.jar.add_cookie_header(req)
+        parts = [extra] if extra else []
+        if self.cookie and not any(c.name in ("coffee", "__Host-coffee", "coffee_id") for c in self.jar):
+            # Until an app sets its own, the device carries the Python cookie.
+            parts.append("coffee_id=" + self.cookie)
+        if req.unredirected_hdrs.get("Cookie"):
+            parts.append(req.unredirected_hdrs.pop("Cookie"))
+        if parts:
+            req.add_unredirected_header("Cookie", "; ".join(parts))
         try:
             r = self.opener.open(req, timeout=30)
             status, body, hdrs = r.status, r.read(), r.headers
@@ -307,6 +321,21 @@ def match_codes(a: dict, b: dict) -> dict:
     return out
 
 
+def match_joiners(before: dict, a: dict, b: dict, ids: dict) -> dict:
+    """Map each guest device's joiner id (g_...) the Go app made to the one
+    Python made in its place, by the line it added."""
+    old = {i["joined_by"] for i in before.get("orderitem", [])}
+    py = {(i["order_id"], i["target_user_id"]): i["joined_by"] for i in a.get("orderitem", [])}
+    out = {}
+    for i in b.get("orderitem", []):
+        j = i["joined_by"]
+        if j and j.startswith("g_") and j not in old:
+            p = py.get((i["order_id"], ids.get(i["target_user_id"], i["target_user_id"])))
+            if p:
+                out[j] = p
+    return out
+
+
 def matched(resp, ids: dict, codes: dict):
     """The Go app's response with the values it made at random (new user
     ids and join codes, in each form a page shows a code) replaced by the
@@ -402,7 +431,8 @@ def run_scenarios(py_repo: str, db: str, only: list[str]) -> bool:
                 ok &= report(f"{sc['name']} step {i + 1}: {method} {path}",
                              compare(path, a, matched(b, ids, codes), made=bool(ids or codes)))
             da, db_ = dump(py.db), dump(go.db)
-            ids = {**match_ids(before, da, db_), **match_codes(da, db_)}
+            people = match_ids(before, da, db_)
+            ids = {**people, **match_codes(da, db_), **match_joiners(before, da, db_, people)}
             ra, rb = remap(da, {}), remap(db_, ids)
             probs = []
             for t in sorted(set(ra) | set(rb)):
