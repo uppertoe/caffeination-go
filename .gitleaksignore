@@ -4,3 +4,4 @@ c052b29bf256f91b009f0040ed48f90e2283dd41:internal/config/config_test.go:generic-
 c052b29bf256f91b009f0040ed48f90e2283dd41:internal/web/web_test.go:generic-api-key:26
 c052b29bf256f91b009f0040ed48f90e2283dd41:internal/web/web_test.go:generic-api-key:38
 f61683753c2b71861d5f35547b5836f0f483a9b9:tools/parity/parity.py:generic-api-key:50
+03f7afe33c23c17fa2cdd6c47c2bb8f91774a6f6:internal/web/home_test.go:generic-api-key:66

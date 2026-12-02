@@ -593,7 +593,17 @@ func (s *Server) editPersonDrink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if target == nil {
-		s.personSection(w, r, u, orderID, http.StatusForbidden)
+		// Python answers 403 here whether or not the person exists. An
+		// unknown person gets 404 instead, because a 403 from the app reads
+		// to the gateway's checks (kitgate) as the router refusing the route.
+		status := http.StatusForbidden
+		if _, found, err := store.GetUser(ctx, s.store.DB(), r.PathValue("person_id")); err != nil {
+			s.fail(w, r, err)
+			return
+		} else if !found {
+			status = http.StatusNotFound
+		}
+		s.personSection(w, r, u, orderID, status)
 		return
 	}
 	form := postForm(r)

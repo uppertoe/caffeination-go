@@ -86,11 +86,16 @@ func Touch(ctx context.Context, q store.DBTX, u store.User, now time.Time) error
 
 // OrderForWrite is the live order a change applies to. The everyday order is
 // created on the first change that needs one; an advance order must already
-// exist (nil if it does not, or is no longer live).
+// exist (nil if it does not, or is no longer live). A visitor who has not
+// named themselves has no row and gets no order: Python made one that named
+// no one, which foreign keys now refuse and start-up deleted anyway.
 func OrderForWrite(ctx context.Context, q store.DBTX, ownerID string, orderID *int64, now time.Time) (*store.Order, error) {
 	o, err := store.LiveOrder(ctx, q, ownerID, orderID)
 	if err != nil || o != nil || orderID != nil {
 		return o, err
+	}
+	if _, found, err := store.GetUser(ctx, q, ownerID); err != nil || !found {
+		return nil, err
 	}
 	o = &store.Order{OwnerID: ownerID, Kind: store.KindEveryday, Status: store.StatusOpen,
 		CreatedAt: store.At(now), MaxDrinks: store.DefaultMaxDrinks}
