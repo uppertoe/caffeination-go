@@ -85,22 +85,6 @@ FROM round JOIN rounddrink ON rounddrink.round_id = round.id ORDER BY round.plac
 	return out, rows.Err()
 }
 
-// ticks are round-number ticks from 0 to top, as (percent, label).
-func ticks(top float64, count int) []Tick {
-	step := 0.0
-	for _, s := range []float64{0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100} {
-		if top/s <= float64(count) {
-			step = s
-			break
-		}
-	}
-	var out []Tick
-	for v := 0.0; v <= top+1e-9; v += step {
-		out = append(out, Tick{v / top * 100, fg(v)})
-	}
-	return out
-}
-
 // ---------------------------------------------------------------------------
 // Caffeine through the day: before and after midday.
 

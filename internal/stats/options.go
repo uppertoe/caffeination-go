@@ -71,20 +71,6 @@ func (o Options) asMap() map[string]string {
 	return m
 }
 
-// key identifies the options exactly, for counting equal drinks.
-func (o Options) key() string {
-	s := ""
-	for _, a := range Axes {
-		v, ok := o.Value(a)
-		if ok {
-			s += "1" + v + "\x00"
-		} else {
-			s += "0\x00"
-		}
-	}
-	return s
-}
-
 // AsOptions keeps the options that apply to the drink (as_options).
 func AsOptions(baseID, temp string, size, milk *string, strength, sweetener string, length *string, shots *int) Options {
 	d, known := menu.Get(baseID)

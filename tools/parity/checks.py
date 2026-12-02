@@ -98,6 +98,11 @@ PAGES += [
 
 # ---------------------------------------------------------------- Stage 4: statistics
 
+# The fixture fills every statistics section. The waiting sections and the
+# empty department were checked on copies of it with rows removed: with no
+# saved drinks or rounds; with 13 saved drinks and the latest 10 rounds;
+# and with 5 saved drinks and the latest 22 rounds.
+
 # Who has been in the most rounds, to see the statistics as someone the
 # round log counts.
 _people_before_stats = people

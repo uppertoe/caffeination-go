@@ -120,7 +120,9 @@ var pairDefs = []pairDef{
 			return r, rok, drinkGroup(o), true
 		},
 		[]string{"Dairy", "Plant"}, []string{"Milk coffee", "Chai, matcha or chocolate"},
-		func(r, c string) string { return c + " drinks are made with " + strings.ToLower(r) + " milk more often" },
+		func(r, c string) string {
+			return c + " drinks are made with " + strings.ToLower(r) + " milk more often"
+		},
 		"The department’s choice of milk shows no clear link with the kind of drink.",
 		"If milk and the kind of drink were chosen independently",
 	},

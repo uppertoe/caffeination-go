@@ -18,9 +18,9 @@ var weekdays = []string{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 
 // DayShare is one weekday's share of rounds with its Wilson interval.
 type DayShare struct {
-	Day                string
-	Count              int
-	Share, Low, High   float64
+	Day              string
+	Count            int
+	Share, Low, High float64
 }
 
 // Wedge is one quarter hour on the 24-hour dial.

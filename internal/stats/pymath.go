@@ -240,9 +240,6 @@ func pyRound(x float64) int { return int(math.RoundToEven(x)) }
 // ff is Python's "%.<places>f" % x.
 func ff(x float64, places int) string { return strconv.FormatFloat(x, 'f', places, 64) }
 
-// fg is Python's f"{x:g}".
-func fg(x float64) string { return strconv.FormatFloat(x, 'g', 6, 64) }
-
 // fsigned is Python's "%+.<places>f" % x.
 func fsigned(x float64, places int) string {
 	s := ff(x, places)

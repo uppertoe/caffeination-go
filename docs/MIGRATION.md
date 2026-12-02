@@ -112,3 +112,6 @@ work on one area does not touch another's files.
 
 - 2026-12-02: repository created from vps-app-template; kit v0.9.0; this plan
   written.
+- 2026-12-02: Stage 4 (statistics) ported on branch `stage-4-stats`: every
+  stats page check reports the same on the fixture and on sparse copies of it.
+  The random draws are Python's own (a port of its Mersenne Twister).
