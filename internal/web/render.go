@@ -18,7 +18,7 @@ import (
 // adds its own from an init function in its file, so that adding one never
 // touches this file:
 //
-//	func init() { templateFuncs["till_line"] = tillLine }
+//	func init() { addFunc("till_line", tillLine) }
 var templateFuncs = template.FuncMap{
 	// dict builds a map from alternating keys and values, so a partial can
 	// be called with several arguments, as a Jinja macro is:
@@ -54,6 +54,9 @@ func parsePages(s *Server) (*pages, error) {
 		"date":  func(t time.Time) string { return t.In(s.tz).Format("2 January 2006, 3:04 pm") },
 	}
 	for k, v := range templateFuncs {
+		if _, taken := funcs[k]; taken {
+			return nil, fmt.Errorf("template function %s is registered twice", k)
+		}
 		funcs[k] = v
 	}
 	all, err := fs.Glob(embedded, "templates/*.html")
@@ -189,4 +192,14 @@ func (s *Server) deny(w http.ResponseWriter, r *http.Request, status int) {
 		}
 	}
 	s.render(w, r, status, page{Name: "error.html", Data: v})
+}
+
+// addFunc registers a template function, from an area's init function. Two
+// areas registering the same name is a mistake that would otherwise surface
+// only as a broken page, so it stops the program at start-up.
+func addFunc(name string, fn any) {
+	if _, taken := templateFuncs[name]; taken {
+		panic("template function " + name + " is registered twice")
+	}
+	templateFuncs[name] = fn
 }

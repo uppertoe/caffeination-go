@@ -301,66 +301,66 @@ func unusualForm(chosen stats.Options) statsDrinkForm {
 // function call, so it rounds once, as Python's does.
 
 func init() {
-	templateFuncs["fx"] = func(x any, places int) string { return pyFixed(num(x), places) }
-	templateFuncs["pct"] = func(x float64) string {
+	addFunc("fx", func(x any, places int) string { return pyFixed(num(x), places) })
+	addFunc("pct", func(x float64) string {
 		return strconv.Itoa(int(math.RoundToEven(x*100))) + "%"
-	}
-	templateFuncs["pval"] = func(p float64) string {
+	})
+	addFunc("pval", func(p float64) string {
 		if p < 0.001 {
 			return "less than 0.001"
 		}
 		return pyFixed(p, 3)
-	}
-	templateFuncs["peq"] = func(p float64) string {
+	})
+	addFunc("peq", func(p float64) string {
 		if p < 0.001 {
 			return "p < 0.001"
 		}
 		return "p = " + pyFixed(p, 3)
-	}
-	templateFuncs["signed"] = signed
-	templateFuncs["shots"] = func(x float64) string {
+	})
+	addFunc("signed", signed)
+	addFunc("shots", func(x float64) string {
 		s := pyFixed(x, 1)
 		if s == "1.0" {
 			return s + " shot"
 		}
 		return s + " shots"
-	}
-	templateFuncs["lower"] = strings.ToLower
+	})
+	addFunc("lower", strings.ToLower)
 	// article is "An" before a drink whose name starts with a vowel, and
 	// "A" otherwise, to start a sentence.
-	templateFuncs["article"] = func(label string) string {
+	addFunc("article", func(label string) string {
 		l := strings.ToLower(label)
 		if l == "" || strings.ContainsAny(l[:1], "aeiou") {
 			return "An"
 		}
 		return "A"
-	}
-	templateFuncs["str"] = strconv.Itoa
-	templateFuncs["strNonZero"] = func(n int) string {
+	})
+	addFunc("str", strconv.Itoa)
+	addFunc("strNonZero", func(n int) string {
 		if n == 0 {
 			return ""
 		}
 		return strconv.Itoa(n)
-	}
-	templateFuncs["pluralWord"] = func(n int, one, many string) string {
+	})
+	addFunc("pluralWord", func(n int, one, many string) string {
 		if n == 1 {
 			return one
 		}
 		return many
-	}
-	templateFuncs["add"] = func(a, b any) float64 { return num(a) + num(b) }
-	templateFuncs["sub"] = func(a, b any) float64 { return num(a) - num(b) }
-	templateFuncs["mul"] = func(a, b any) float64 { return num(a) * num(b) }
-	templateFuncs["div"] = func(a, b any) float64 { return num(a) / num(b) }
-	templateFuncs["neg"] = func(a float64) float64 { return -a }
-	templateFuncs["abs"] = math.Abs
-	templateFuncs["addInt"] = func(a, b int) int { return a + b }
-	templateFuncs["mulInt"] = func(a, b int) int { return a * b }
-	templateFuncs["minInt"] = func(a, b int) int { return min(a, b) }
-	templateFuncs["modInt"] = func(a, b int) int { return a % b }
-	templateFuncs["nonzero"] = func(p *float64) bool { return p != nil && *p != 0 }
-	templateFuncs["deref"] = func(p *float64) float64 { return *p }
-	templateFuncs["chiSum"] = func(v *stats.PairView) string {
+	})
+	addFunc("add", func(a, b any) float64 { return num(a) + num(b) })
+	addFunc("sub", func(a, b any) float64 { return num(a) - num(b) })
+	addFunc("mul", func(a, b any) float64 { return num(a) * num(b) })
+	addFunc("div", func(a, b any) float64 { return num(a) / num(b) })
+	addFunc("neg", func(a float64) float64 { return -a })
+	addFunc("abs", math.Abs)
+	addFunc("addInt", func(a, b int) int { return a + b })
+	addFunc("mulInt", func(a, b int) int { return a * b })
+	addFunc("minInt", func(a, b int) int { return min(a, b) })
+	addFunc("modInt", func(a, b int) int { return a % b })
+	addFunc("nonzero", func(p *float64) bool { return p != nil && *p != 0 })
+	addFunc("deref", func(p *float64) float64 { return *p })
+	addFunc("chiSum", func(v *stats.PairView) string {
 		var parts []string
 		for _, line := range v.Cells {
 			for _, c := range line {
@@ -368,8 +368,8 @@ func init() {
 			}
 		}
 		return strings.Join(parts, " + ")
-	}
-	templateFuncs["markerEdge"] = func(x float64) string {
+	})
+	addFunc("markerEdge", func(x float64) string {
 		switch {
 		case x < 90:
 			return "start"
@@ -377,20 +377,20 @@ func init() {
 			return "end"
 		}
 		return "middle"
-	}
-	templateFuncs["bitsWidth"] = func(bits, total float64) string {
+	})
+	addFunc("bitsWidth", func(bits, total float64) string {
 		return pyFixed(math.Min(bits/math.Max(total, 0.01), 1)*100, 1)
-	}
-	templateFuncs["meterWidth"] = func(have, need int) string {
+	})
+	addFunc("meterWidth", func(have, need int) string {
 		return pyFixed(math.Min(float64(have)/float64(need), 1)*100, 0)
-	}
-	templateFuncs["bayesResult"] = func(est, se float64) string {
+	})
+	addFunc("bayesResult", func(est, se float64) string {
 		wd := 1 / (se * se)
 		psd := math.Sqrt(1 / (4 + wd))
 		mean := est * wd * psd * psd
 		return "The posterior puts the difference at " + signed(mean) + " shots, with a 95% credible interval of " +
 			signed(mean-float64(1.96*psd)) + " to " + signed(mean+float64(1.96*psd)) + "."
-	}
+	})
 }
 
 // pyFixed is Python's "%.<places>f" % x.
