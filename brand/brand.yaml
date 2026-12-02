@@ -1,4 +1,6 @@
 # The organisation the app belongs to, shown in the footer.
 organisation: Department of Anaesthesia
 # Where people can ask about the app, shown in the footer and on error pages.
-contact_email: contact@example.org
+# Left empty here: each server sets CONTACT_EMAIL, and a server that does not
+# shows no address rather than a made-up one.
+contact_email: ""
