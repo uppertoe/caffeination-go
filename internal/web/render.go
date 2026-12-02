@@ -72,7 +72,7 @@ func parsePages(s *Server) (*pages, error) {
 		if strings.HasPrefix(base, "_") || base == "layout.html" {
 			continue
 		}
-		t, err := template.New(base).Funcs(funcs).ParseFS(embedded, append([]string{f}, partials...)...)
+		t, err := template.New(base).Funcs(funcs).ParseFS(embedded, append(append([]string(nil), partials...), f)...)
 		if err != nil {
 			return nil, fmt.Errorf("template %s: %w", base, err)
 		}

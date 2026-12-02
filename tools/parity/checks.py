@@ -97,3 +97,48 @@ PAGES += [
 # ---------------------------------------------------------------- Stage 3: sharing and joining
 
 # ---------------------------------------------------------------- Stage 4: statistics
+
+# Who has been in the most rounds, to see the statistics as someone the
+# round log counts.
+_people_before_stats = people
+
+
+def people(db: str) -> dict[str, list[tuple[str | None, str]]]:  # noqa: F811
+    out = _people_before_stats(db)
+    out["rounder"] = [(r[0], r[1]) for r in _q(
+        db, "SELECT u.id, u.display_name FROM user u JOIN rounddrink d ON d.user_id = u.id "
+            "WHERE u.one_off = 0 GROUP BY u.id ORDER BY count(*) DESC, u.display_name LIMIT 1")]
+    return out
+
+
+_STATS_PEOPLE = ["new", "roster", "rounder"]
+_HX_STATS = {"HX-Request": "true", "HX-Target": "stats"}
+_HX = {"HX-Request": "true"}
+
+PAGES += [
+    {"name": "stats", "path": "/stats", "as": _STATS_PEOPLE},
+    {"name": "stats", "path": "/stats?who=all", "as": _STATS_PEOPLE},
+    {"name": "stats", "path": "/stats?who=active", "as": ["roster"], "headers": _HX_STATS},
+    {"name": "stats", "path": "/stats?who=all", "as": ["rounder"], "headers": _HX_STATS},
+    {"name": "stats-unusual", "path": "/stats/unusual?who=active&base_id=latte&temp=hot&size=small&milk=oat"
+                                      "&strength=regular&sweetener=none", "as": _STATS_PEOPLE, "headers": _HX},
+    {"name": "stats-unusual", "path": "/stats/unusual?who=all&base_id=matcha_latte&temp=iced&size=large&milk=soy"
+                                      "&strength=decaf&sweetener=honey", "as": ["roster"], "headers": _HX},
+    {"name": "stats-unusual", "path": "/stats/unusual?who=active&base_id=espresso&shots=2&sweetener=two_sugar",
+     "as": ["rounder"], "headers": _HX},
+    {"name": "stats-unusual", "path": "/stats/unusual?who=all&base_id=macchiato&length=long&milk=almond",
+     "as": ["new"], "headers": _HX},
+    {"name": "stats-unusual", "path": "/stats/unusual?who=active&base_id=other&drink_name=Tea", "as": ["roster"],
+     "headers": _HX},
+    {"name": "stats-unusual", "path": "/stats/unusual?base_id=long_black&size=large&temp=extra_hot",
+     "as": ["roster"], "headers": _HX},
+    {"name": "stats-randomise", "path": "/stats/randomise?who=active&allocation=2&seen=2&hits=0", "as": ["new"],
+     "headers": _HX},
+    {"name": "stats-randomise", "path": "/stats/randomise?who=active&allocation=7&seen=7&hits=3", "as": ["roster"],
+     "headers": _HX},
+    {"name": "stats-randomise", "path": "/stats/randomise?who=all&allocation=1", "as": ["rounder"], "headers": _HX},
+    {"name": "stats-randomise", "path": "/stats/randomise?who=all&allocation=999&seen=40&hits=99", "as": ["new"],
+     "headers": _HX},
+    {"name": "stats-randomise", "path": "/stats/randomise?allocation=0&seen=0&hits=-4", "as": ["new"], "headers": _HX},
+    {"name": "stats-randomise", "path": "/stats/randomise?allocation=abc", "as": ["new"], "headers": _HX},
+]

@@ -1,0 +1,259 @@
+{{- /* The rounds part (Python's _stats_rounds.html): stats.Rounds and
+   stats.RoundPanels. Sections with enough rounds render as stories; the
+   rest wait together in one card, each with a meter of how far the log has
+   come. Called with the statsView. */ -}}
+{{define "stats_rounds"}}{{$p := .}}{{$rounds := .Rounds}}{{$a := .RoundPanels.Afternoon}}{{$k := .RoundPanels.NextCoffee}}{{$t := .RoundPanels.Attendance}}{{$z := .RoundPanels.Size}}
+
+{{- /* When rounds happen */}}
+{{if $rounds.Ready}}
+<section id="rounds" class="story" data-sc="2">
+  <div class="story-text">
+    <h2 class="story-title">When rounds happen</h2>
+    <p class="headline">Half of all rounds fall between <strong class="num">{{index $rounds.HalfWindow 0}}</strong> and <strong class="num">{{index $rounds.HalfWindow 1}}</strong>.</p>
+    <div class="fact-row">
+      {{template "stats_fact" (dict "Icon" "layers" "Label" "Rounds recorded:" "Value" (str $rounds.N))}}
+      {{template "stats_fact" (dict "Icon" "calendar" "Label" "Busiest day:" "Value" (or $rounds.BusiestDay "No day stands out yet"))}}
+    </div>
+    <p>A round is recorded when an order is cleared, or when it expires 12 hours after the first person is added.</p>
+    <details class="table-view working">
+      <summary>How the time of day is summarised</summary>
+      <p>Times of day wrap around midnight, so the shaded arc is the shortest stretch of the clock holding half of all rounds. Unlike a mean and standard deviation, it stays accurate when rounds bunch in two places, such as mid-morning and mid-afternoon.</p>
+      <p>Each weekday’s bar carries a 95% Wilson interval, and a χ² goodness-of-fit test against an even spread across the days gives {{peq $rounds.EvenSpread}}.</p>
+    </details>
+  </div>
+  <div class="story-figure">
+    <div class="dial-wrap">
+      <svg class="dial" viewBox="0 0 240 240" role="img" aria-label="Rounds in each quarter hour on a 24-hour clock, with the stretch holding half of all rounds marked.">
+        <circle class="dial-face" cx="120" cy="120" r="112" />
+        <circle class="dial-ring" cx="120" cy="120" r="46" />
+        {{if $rounds.DialArc}}<path class="dial-arc draw" pathLength="1" d="{{$rounds.DialArc}}" />{{end}}
+        {{range $i, $w := $rounds.Dial}}<path class="dial-wedge pop" data-i="{{$i}}" d="{{$w.Path}}" data-tip="{{$w.Tip}}" />{{end}}
+      </svg>
+      {{range $rounds.DialLabels}}<span class="dial-label" data-left="{{fx .X 1}}" data-top="{{fx .Y 1}}">{{.Label}}</span>{{end}}
+      <span class="dial-centre">{{$rounds.N}}<small>rounds</small></span>
+    </div>
+    <div class="chart">
+      <svg class="bar-chart" viewBox="0 0 600 130" role="img" aria-label="Each weekday’s share of rounds with its 95% interval, against an even spread.">
+        {{$w := div 600 (len $rounds.DayShares)}}
+        {{range $i, $d := $rounds.DayShares}}{{$x := mul $i $w}}
+        <rect class="bar grow" data-i="{{$i}}" x="{{fx (add $x (mul $w 0.22)) 1}}" y="{{fx (sub 130 (mul (div $d.Share $rounds.DayScale) 118)) 1}}" width="{{fx (mul $w 0.56) 1}}" height="{{fx (mul (div $d.Share $rounds.DayScale) 118) 1}}" rx="4" data-tip="{{$d.Day}}: {{$d.Count}} {{pluralWord $d.Count "round" "rounds"}}, {{pct $d.Share}} (95% interval {{pct $d.Low}} to {{pct $d.High}})" />
+        <line class="error-bar" x1="{{fx (add $x (div $w 2)) 1}}" x2="{{fx (add $x (div $w 2)) 1}}" y1="{{fx (sub 130 (mul (div $d.Low $rounds.DayScale) 118)) 1}}" y2="{{fx (sub 130 (mul (div $d.High $rounds.DayScale) 118)) 1}}" />
+        {{end}}
+        <line class="expected" x1="0" x2="600" y1="{{fx (sub 130 (mul (div $rounds.EvenShare $rounds.DayScale) 118)) 1}}" y2="{{fx (sub 130 (mul (div $rounds.EvenShare $rounds.DayScale) 118)) 1}}" />
+        <line class="baseline" x1="0" x2="600" y1="129.5" y2="129.5" />
+      </svg>
+      <div class="chart-ticks centred" aria-hidden="true">
+        {{range $i, $d := $rounds.DayShares}}<span data-left="{{fx (mul (div (add $i 0.5) (len $rounds.DayShares)) 100) 2}}">{{slice $d.Day 0 3}}</span>{{end}}
+      </div>
+    </div>
+    <p class="chart-note">The clock shows rounds in each quarter hour, with midnight at the top and the arc marking the stretch that holds half of them. The bars show each weekday’s share of rounds with its 95% interval, against the dashed line of an even spread.</p>
+  </div>
+</section>
+{{end}}
+
+{{- /* Caffeine through the day */}}
+{{if $a.Ready}}{{$d := $a.Headline}}
+<section id="through-the-day" class="story" data-sc="4">
+  <div class="story-text">
+    <h2 class="story-title">Caffeine through the day</h2>
+    <p class="headline">
+      {{if gt (index $d 1) 0.0}}Drinks ordered after midday hold <strong class="num">{{shots (index $d 0)}}</strong> more caffeine than those ordered before.
+      {{else if lt (index $d 2) 0.0}}Drinks ordered after midday hold <strong class="num">{{shots (neg (index $d 0))}}</strong> less caffeine than those ordered before.
+      {{else}}Drinks ordered after midday hold <strong class="num">about the same</strong> caffeine as those ordered before.{{end}}
+    </p>
+    <div class="fact-row">
+      {{template "stats_fact" (dict "Icon" "clock" "Label" "Before midday, on average:" "Value" (printf "%s a drink, from %d drinks" (shots $a.MeanBefore) $a.Before))}}
+      {{template "stats_fact" (dict "Icon" "moon" "Label" "After midday, on average:" "Value" (printf "%s a drink, from %d drinks" (shots $a.MeanAfter) $a.After))}}
+    </div>
+    <p>The {{addInt $a.Before $a.After}} drinks come from only {{$a.People}} colleagues, so they are not {{addInt $a.Before $a.After}} independent pieces of evidence. The figure shows two 95% intervals for the difference: one treats every drink as independent, and the other resamples colleagues together with all of their drinks.
+      {{if and $a.ClusteredWidth (gt $a.ClusteredWidth $a.NaiveWidth)}}The second is wider, because it counts each colleague’s repeat drinks as one person’s evidence.
+      {{else if $a.ClusteredWidth}}Here the second is narrower, because most colleagues order both before and after midday and so act as their own comparison.{{end}}</p>
+    {{with $a.Posterior}}
+    <div class="bayes" x-data="statsBayes" data-est="{{index . 0}}" data-se="{{index . 1}}">
+      <h3>A Bayesian reading</h3>
+      <label class="bayes-control">
+        <span x-text="priorLabel">How sceptical the prior is: a standard deviation of 0.50 shots</span>
+        <input type="range" min="0.05" max="1.5" step="0.05" x-model.number="prior" aria-label="Prior standard deviation, in shots" />
+      </label>
+      <svg class="bar-chart bayes-chart" viewBox="0 0 600 100" role="img" aria-label="The sceptical prior and the posterior for the difference in shots a drink.">
+        <line class="midday" x1="300" x2="300" y1="0" y2="100" />
+        <path class="prior-curve" x-bind:d="priorCurve" />
+        <path class="post-curve" x-bind:d="postCurve" />
+        <line class="baseline" x1="0" x2="600" y1="98.5" y2="98.5" />
+      </svg>
+      <div class="chart-ticks" aria-hidden="true"><span data-left="0">−1.5</span><span data-left="50">0</span><span data-left="100">+1.5</span></div>
+      <p class="chart-legend"><span class="key key-prior"></span>Sceptical prior <span class="key key-post"></span>Posterior</p>
+      <p class="bayes-result" x-text="result">{{bayesResult (index . 0) (index . 1)}}</p>
+      <p class="chart-note">The rounds alone put the difference at {{signed (index . 0)}} shots, with a standard error of {{fx (index . 1) 2}}, and the posterior combines that with the prior.</p>
+    </div>
+    {{end}}
+    <details class="table-view working">
+      <summary>How this was calculated</summary>
+      <p>Each drink’s caffeine is its estimate in espresso shots, and guests’ drinks are left out. The first interval is Welch’s t interval, which treats every drink as independent. The second resamples colleagues 2,000 times, carrying all of each colleague’s drinks together, and takes the middle 95% of the resampled differences.</p>
+      <p>The Bayesian reading combines a normal prior centred on no difference with a normal likelihood built from the resampled interval. Narrowing the prior expresses more scepticism, so the posterior needs more data to move away from zero.</p>
+    </details>
+  </div>
+  <div class="story-figure">
+    <div class="chart">
+      <svg class="bar-chart" viewBox="0 0 600 160" role="img" aria-label="Each round’s average caffeine a drink against its time of day.">
+        <line class="midday" x1="{{fx $a.MiddayX 1}}" x2="{{fx $a.MiddayX 1}}" y1="0" y2="160" />
+        {{range $i, $dot := $a.Dots}}<circle class="round-dot pop" data-i="{{modInt $i 40}}" cx="{{fx $dot.X 1}}" cy="{{fx $dot.Y 1}}" r="{{fx $dot.R 1}}" data-tip="{{$dot.Tip}}" />{{end}}
+        <line class="baseline" x1="0" x2="600" y1="159.5" y2="159.5" />
+      </svg>
+      <div class="chart-ticks" aria-hidden="true">{{range $a.DotTicks}}<span data-left="{{fx .X 2}}">{{.Label}}</span>{{end}}</div>
+    </div>
+    <p class="chart-note">Each dot is a round, placed by its time of day and the average caffeine of its drinks, in espresso shots, and drawn larger where several rounds fall together. The dashed line marks midday.</p>
+    <div class="ci-chart">
+      {{range $a.CIRows}}
+      <div class="ci-row">
+        <span class="ci-label">{{.Label}}<br><small>{{signed .Low}} to {{signed .High}} shots</small></span>
+        <span class="ci-track">
+          <span class="ci-zero" data-left="50"></span>
+          <span class="sim-whisker grow-x" data-left="{{fx (index .Bar 1) 2}}" data-width="{{fx (sub (index .Bar 2) (index .Bar 1)) 2}}"></span>
+          <span class="sim-dot" data-left="{{fx (index .Bar 0) 2}}"></span>
+        </span>
+      </div>
+      {{end}}
+      <div class="chart-ticks sim-ticks" aria-hidden="true">{{range $a.Axis}}<span data-left="{{fx .X 2}}">{{.Label}}</span>{{end}}</div>
+    </div>
+    <p class="chart-note">Both lines are 95% intervals for the difference in shots a drink, after midday minus before.</p>
+  </div>
+</section>
+{{end}}
+
+{{- /* Time to the next coffee */}}
+{{if $k.Ready}}
+<section id="next-coffee" class="story" data-sc="3">
+  <div class="story-text">
+    <h2 class="story-title">Time to the next coffee</h2>
+    <p class="headline">
+      {{if nonzero $k.Median}}Half of the gaps between a colleague’s rounds are shorter than <strong class="num">{{fx (deref $k.Median) 1}} days</strong>{{if and (nonzero $k.MedianLow) (nonzero $k.MedianHigh)}} (95% interval {{fx (deref $k.MedianLow) 1}} to {{fx (deref $k.MedianHigh) 1}} days){{end}}.
+      {{else}}Fewer than half of the gaps between a colleague’s rounds have closed, so the <strong class="num">median gap</strong> is still unknown.{{end}}
+    </p>
+    <div class="fact-row">
+      {{template "stats_fact" (dict "Icon" "people" "Label" "Colleagues in the rounds:" "Value" (str $k.People))}}
+      {{template "stats_fact" (dict "Icon" "layers" "Label" "Return visits:" "Value" (str $k.Gaps))}}
+      {{template "stats_fact" (dict "Icon" "clock" "Label" "Gaps not yet closed, so censored:" "Value" (str $k.Censored))}}
+    </div>
+    <details class="table-view working">
+      <summary>How this was calculated</summary>
+      <p>Every gap between one colleague’s round and their next is a completed time. The gap since each colleague’s latest round is censored: their next coffee has not happened yet, so the log shows only that the gap is at least that long. Dropping those gaps, or treating them as finished, would bias the curve towards shorter gaps.</p>
+      <p>The Kaplan–Meier estimate keeps each censored gap in the count at risk until it is censored. The band uses Greenwood’s variance on the log(−log) scale. Each colleague contributes several gaps, so the band is somewhat narrower than it should be.</p>
+    </details>
+  </div>
+  <div class="story-figure">
+    <div class="chart">
+      <svg class="bar-chart" viewBox="0 0 600 160" role="img" aria-label="Kaplan–Meier curve of the share of gaps without a next coffee, by days since the last round.">
+        {{if $k.Band}}<path class="km-band" d="{{$k.Band}}" />{{end}}
+        <line class="half-line" x1="0" x2="600" y1="{{fx $k.HalfY 1}}" y2="{{fx $k.HalfY 1}}" />
+        <path class="km-curve draw" pathLength="1" d="{{$k.Path}}" />
+        {{range $k.CensorMarks}}<line class="censor" x1="{{fx .X 1}}" x2="{{fx .X 1}}" y1="{{fx (addInt .Y -5) 1}}" y2="{{fx (addInt .Y 5) 1}}" />{{end}}
+        <line class="baseline" x1="0" x2="600" y1="159.5" y2="159.5" />
+      </svg>
+      <div class="chart-ticks" aria-hidden="true">{{range $k.Ticks}}<span data-left="{{fx .X 2}}">{{.Label}}</span>{{end}}</div>
+      <p class="axis-title">Days since the colleague’s previous round, counting weekends. Gaps still at risk:</p>
+      <div class="chart-ticks at-risk" aria-hidden="true">{{range $k.AtRisk}}<span data-left="{{fx .X 2}}">{{.N}}</span>{{end}}</div>
+    </div>
+    <p class="chart-note">The curve shows the share of gaps in which the colleague has not yet had their next coffee, with a 95% band. The small ticks mark censored gaps, and the dashed line marks one half.</p>
+  </div>
+</section>
+{{end}}
+
+{{- /* Who comes for coffee */}}
+{{if and $t.Ready $t.HasHalfShare}}
+<section id="who-comes" class="story" data-sc="5">
+  <div class="story-text">
+    <h2 class="story-title">Who comes for coffee</h2>
+    <p class="headline"><strong class="num">{{pct $t.HalfShare}}</strong> of the department’s colleagues account for half of the drinks in the rounds.</p>
+    <div class="fact-row">
+      {{template "stats_fact" (dict "Icon" "cup" "Label" "Rounds you have been in:" "Value" (or (strNonZero $t.Mine) "None yet"))}}
+      {{template "stats_fact" (dict "Icon" "gauge" "Label" "Gini coefficient:" "Value" $p.GiniText)}}
+    </div>
+    <p>{{$p.MixSentence}}</p>
+    <details class="table-view working">
+      <summary>How this was calculated</summary>
+      <p>The Lorenz curve counts every active colleague, including those who have not yet been in a round, from those who come least often to those who come most. The Gini coefficient is twice the area between the curve and the diagonal of perfect equality, and its interval comes from resampling rounds 500 times. Guests are left out.</p>
+    </details>
+  </div>
+  <div class="story-figure">
+    <div class="square-chart">
+      <svg viewBox="-2 -2 204 204" role="img" aria-label="Lorenz curve of drinks across colleagues.">
+        <rect class="square-frame" x="0" y="0" width="200" height="200" />
+        <line class="diagonal" x1="0" y1="200" x2="200" y2="0" />
+        <path class="lorenz-curve draw" pathLength="1" d="{{$t.LorenzPath}}" />
+      </svg>
+      <p class="chart-note">The curve plots the share of the rounds’ drinks against the share of colleagues, ordered from those who come least often to those who come most. The diagonal is a department where everyone comes equally often.</p>
+    </div>
+    <ul class="share-list mix-list">
+      {{range $t.Mix}}
+      <li class="mix-row">
+        <span class="share-label">{{.Group}}</span>
+        <span class="mix-bars">
+          <span class="share-track"><span class="share-bar mix-census grow-x" data-width="{{fx (mul .Census 100) 1}}"></span></span>
+          <span class="share-track"><span class="share-bar grow-x" data-width="{{fx (mul .Rounds 100) 1}}"></span></span>
+        </span>
+        <span class="mix-values">{{pct .Census}}<br>{{pct .Rounds}}</span>
+      </li>
+      {{end}}
+    </ul>
+    <p class="chart-legend"><span class="key key-cool"></span>The department’s usual drinks <span class="key key-section"></span>Colleagues’ drinks in the rounds</p>
+  </div>
+</section>
+{{end}}
+
+{{- /* Round size */}}
+{{if $z.Ready}}
+<section id="round-size" class="story" data-sc="1">
+  <div class="story-text">
+    <h2 class="story-title">Round size</h2>
+    <p class="headline">An average round holds <strong class="num">{{fx $z.Mean 1}}</strong> colleagues’ drinks.</p>
+    <p>{{if and (lt $z.RatioP 0.05) (gt $z.Ratio $z.ExpectedRatio)}}Round sizes vary more than they would if colleagues joined independently, so colleagues tend to come for coffee together.{{else if lt $z.RatioP 0.05}}Round sizes vary less than they would if colleagues joined independently, so rounds are steadier than chance alone predicts.{{else}}Round sizes vary about as much as they would if each colleague joined each round independently.{{end}}</p>
+    {{if $z.HasAfterBig}}<p>Rounds of {{$z.Big}} drinks or more were followed by rounds averaging {{fx $z.AfterBig 1}}, closer to the overall average, as chance alone predicts. A department that changed something after an unusually big round would see the next one shrink and credit the change, which is regression to the mean.</p>{{end}}
+    <details class="table-view working">
+      <summary>How this was calculated</summary>
+      <p>If each colleague joined each round independently at their own observed rate, round sizes would follow a Poisson-binomial distribution, whose variance on a fixed roster is smaller than its mean. The test compares the observed variance with that expected variance, two-sided, and gives {{peq $z.RatioP}}.</p>
+      {{if $z.HasRTM}}<p>The scatter plots each round’s size against the next round’s, and the correlation between them is {{fx $z.RTMR 2}}{{if lt (abs $z.RTMR) 0.3}}, so one round predicts little about the next{{end}}.</p>{{end}}
+    </details>
+  </div>
+  <div class="story-figure">
+    <div class="chart">
+      <svg class="bar-chart" viewBox="0 0 600 120" role="img" aria-label="Rounds of each size, with the counts expected if colleagues joined independently.">
+        {{range $i, $b := $z.Bars}}
+        <rect class="bar grow" data-i="{{$i}}" x="{{fx $b.X 1}}" y="{{fx (sub 120 (mul $b.H 110)) 1}}" width="{{fx $b.W 1}}" height="{{fx (mul $b.H 110) 1}}" rx="3" data-tip="{{$i}} drinks: {{$b.K}} {{pluralWord $b.K "round" "rounds"}}" />
+        <line class="poisson-mark" x1="{{fx (sub $b.X 1) 1}}" x2="{{fx (add (add $b.X $b.W) 1) 1}}" y1="{{fx (sub 120 (mul $b.Expected 110)) 1}}" y2="{{fx (sub 120 (mul $b.Expected 110)) 1}}" />
+        {{end}}
+        <line class="baseline" x1="0" x2="600" y1="119.5" y2="119.5" />
+      </svg>
+      <div class="chart-ticks centred" aria-hidden="true">{{range $z.SizeTicks}}<span data-left="{{fx .X 2}}">{{.Label}}</span>{{end}}</div>
+    </div>
+    <p class="chart-note">The bars count rounds by the number of colleagues’ drinks in them, and each dark line is the count expected if every colleague joined independently.</p>
+    {{if $z.RTMDots}}
+    <div class="square-chart">
+      <svg viewBox="-2 -2 204 204" role="img" aria-label="Each round’s size against the size of the next round.">
+        <rect class="square-frame" x="0" y="0" width="200" height="200" />
+        <line class="diagonal" x1="0" y1="200" x2="200" y2="0" />
+        {{range $i, $d := $z.RTMDots}}<circle class="round-dot pop" data-i="{{modInt $i 40}}" cx="{{fx $d.X 1}}" cy="{{fx $d.Y 1}}" r="{{fx $d.R 1}}" data-tip="{{$d.K}} {{pluralWord $d.K "pair" "pairs"}} of rounds" />{{end}}
+        <line class="fit-line" x1="{{fx (index $z.RTMLine 0) 1}}" y1="{{fx (index $z.RTMLine 1) 1}}" x2="{{fx (index $z.RTMLine 2) 1}}" y2="{{fx (index $z.RTMLine 3) 1}}" />
+      </svg>
+      <p class="chart-note">Each dot places one round’s size across and the next round’s size up, drawn larger where several pairs of rounds share the spot. The diagonal is where the next round matches the last, and the solid line is the trend actually seen.</p>
+    </div>
+    {{end}}
+  </div>
+</section>
+{{end}}
+
+{{- /* Sections still waiting on rounds */}}
+{{if or (not $rounds.Ready) (not $a.Ready) (not $k.Ready) (not $t.Ready) (not $z.Ready)}}
+<section class="waiting-card">
+  <h2 class="story-title">{{if eq $rounds.N 0}}Waiting for rounds{{else}}Waiting for more rounds{{end}}</h2>
+  <p>{{if eq $rounds.N 0}}No rounds have been recorded yet.{{else}}{{$rounds.N}} {{if eq $rounds.N 1}}round has{{else}}rounds have{{end}} been recorded so far.{{end}} A round is recorded when an order is cleared, or when it expires 12 hours after the first person is added. Each section below appears once enough rounds have been recorded.</p>
+  <div class="wait-grid">
+    {{if not $rounds.Ready}}{{template "stats_waiting" (dict "Title" "When rounds happen" "Sentence" (printf "The clock of when rounds happen appears once %d rounds have been recorded." $p.Needs.Rounds) "Have" $rounds.N "Need" $p.Needs.Rounds "Unit" "rounds")}}{{end}}
+    {{if not $a.Ready}}{{template "stats_waiting" (dict "Title" "Caffeine through the day" "Sentence" (printf "The comparison of morning and afternoon caffeine appears once at least %d drinks have been recorded both before and after midday." $p.Needs.EachSide) "Have" (minInt $a.Before $a.After) "Need" $p.Needs.EachSide "Unit" "drinks on the quieter side of midday")}}{{end}}
+    {{if not $k.Ready}}{{template "stats_waiting" (dict "Title" "Time to the next coffee" "Sentence" (printf "The curve of time between a colleague’s rounds appears once colleagues have come back for another round %d times." $p.Needs.Gaps) "Have" $k.Gaps "Need" $p.Needs.Gaps "Unit" "rounds after a colleague’s first")}}{{end}}
+    {{if not $t.Ready}}{{template "stats_waiting" (dict "Title" "Who comes for coffee" "Sentence" $p.AttendanceWait "Have" $t.Rounds "Need" $p.Needs.Attendance "Unit" "rounds")}}{{end}}
+    {{if not $z.Ready}}{{template "stats_waiting" (dict "Title" "Round size" "Sentence" (printf "The analysis of round size appears once %d rounds have been recorded." $p.Needs.Size) "Have" $z.Rounds "Need" $p.Needs.Size "Unit" "rounds")}}{{end}}
+  </div>
+</section>
+{{end}}
+{{end}}

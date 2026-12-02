@@ -1,0 +1,87 @@
+{{- /* The drink builder's controls for "How unusual a drink is": Python's
+   _drink_fields.html with without_notes set, so without own cup, notes and
+   the served note. The parent form is the statsDrinkForm component
+   (static/js/stats.js).
+
+   The drink builder itself (_drink_fields.html) is being ported with the
+   home and order pages, on another branch. This copy stands in until the
+   two branches meet, when the page can use that one. */ -}}
+{{define "stats_drink_fields"}}
+<label>
+  Base drink
+  <select name="base_id" x-model="baseId">
+    {{range .Drinks}}
+    <option value="{{.ID}}">{{.Display}}</option>
+    {{end}}
+  </select>
+</label>
+
+<label x-show="isNamed" x-cloak>
+  Name of the drink
+  <input type="text" name="drink_name" maxlength="40"
+         value="{{.DrinkName}}"
+         placeholder="For example, Coke Zero or peppermint tea"
+         x-bind:disabled="notNamed">
+</label>
+
+<fieldset x-show="hasShots" x-cloak>
+  <legend>Shots</legend>
+  <div class="pill-row">
+    <label><input type="radio" name="shots" value="1" {{if or (eq .Shots 0) (eq .Shots 1)}}checked{{end}}> Single</label>
+    <label><input type="radio" name="shots" value="2" {{if eq .Shots 2}}checked{{end}}> Double</label>
+  </div>
+</fieldset>
+
+<fieldset x-show="hasTemp" x-cloak>
+  <legend>Temperature</legend>
+  <div class="pill-row">
+    <label><input type="radio" name="temp" value="hot" x-model="temp"> Hot</label>
+    <label x-show="allowsExtraHot"><input type="radio" name="temp" value="extra_hot" x-model="temp"> Extra hot</label>
+    <label x-show="allowsIced"><input type="radio" name="temp" value="iced" x-model="temp"> Iced</label>
+  </div>
+</fieldset>
+
+<fieldset x-show="isSized" x-cloak>
+  <legend>Size</legend>
+  <div class="pill-row">
+    <label><input type="radio" name="size" value="small" x-model="size"> Small</label>
+    <label><input type="radio" name="size" value="regular" x-model="size"> Regular</label>
+    <label><input type="radio" name="size" value="large" x-model="size"> Large</label>
+  </div>
+</fieldset>
+
+<label x-show="needsMilk" x-cloak>
+  Milk
+  <select name="milk" x-model="milk">
+    {{range .MilkOptions}}
+    <option value="{{.Value}}">{{.Label}}</option>
+    {{end}}
+  </select>
+</label>
+
+<fieldset x-show="hasLength" x-cloak>
+  <legend>Length</legend>
+  <div class="pill-row">
+    <label><input type="radio" name="length" value="short" x-model="length"> Short</label>
+    <label><input type="radio" name="length" value="long" x-model="length"> Long</label>
+  </div>
+</fieldset>
+
+<label x-show="allowsStrength" x-cloak>
+  Strength
+  <select name="strength" x-model="strength">
+    {{range .StrengthOptions}}
+    <option value="{{.Value}}">{{.Label}}</option>
+    {{end}}
+  </select>
+</label>
+
+<label x-show="allowsSweetener" x-cloak>
+  Sweetener
+  <select name="sweetener" x-model="sweetener">
+    {{range .SweetenerOptions}}
+    <option value="{{.Value}}">{{.Label}}</option>
+    {{end}}
+  </select>
+</label>
+{{end}}

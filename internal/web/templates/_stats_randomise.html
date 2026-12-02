@@ -1,0 +1,63 @@
+{{- /* One random allocation's Table 1 and the p-values of a thousand
+   (Python's _stats_randomise.html). "Allocate again" swaps this fragment
+   for the next allocation, carrying the viewer's running tally in seen and
+   hits. .Data is a randomiseView. */ -}}
+{{define "stats_randomise"}}{{$d := .Data}}{{$r := $d.R}}
+<div id="randomise" class="randomise">
+  <div class="baseline-head">
+    <h3>Table 1, allocation {{$r.Allocation}}</h3>
+    <button type="button" class="allocate-btn"
+      hx-get="{{$d.NextURL}}"
+      hx-target="#randomise" hx-swap="outerHTML">Allocate again</button>
+  </div>
+  <div class="xtab-wrap">
+  <table class="baseline-table">
+    <thead>
+      <tr>
+        <th scope="col">Usual drink</th>
+        <th scope="col">Group A (n = {{index $r.ArmSizes 0}})</th>
+        <th scope="col">Group B (n = {{index $r.ArmSizes 1}})</th>
+        <th scope="col" class="num">p</th>
+      </tr>
+    </thead>
+    {{range $r.Variables}}
+    <tbody>
+      {{if and (eq (len .Rows) 1) (not (index .Rows 0).Level)}}
+      <tr>
+        <th scope="row">{{.Label}}, median (interquartile range)</th>
+        <td>{{index (index .Rows 0).Arms 0}}</td><td>{{index (index .Rows 0).Arms 1}}</td>
+        <td class="num{{if lt .P 0.05}} p-low{{end}}">{{pval .P}}</td>
+      </tr>
+      {{else}}
+      <tr class="baseline-var">
+        <th scope="row">{{.Label}}, number (%)</th><td></td><td></td>
+        <td class="num{{if lt .P 0.05}} p-low{{end}}">{{pval .P}}</td>
+      </tr>
+      {{range .Rows}}
+      <tr class="baseline-level"><th scope="row">{{.Label}}</th><td>{{index .Arms 0}}</td><td>{{index .Arms 1}}</td><td></td></tr>
+      {{end}}
+      {{end}}
+    </tbody>
+    {{end}}
+  </table>
+  </div>
+  <p class="tally{{if $r.AnyBelow}} is-hit{{end}}">
+    {{if $r.AnyBelow}}This allocation has a baseline p-value below 0.05, although the groups differ only by chance.{{else}}No baseline p-value in this allocation is below 0.05.{{end}}
+    {{if gt $d.Seen 1}}Of the {{$d.Seen}} allocations you have drawn, {{$d.HitsNow}} {{if eq $d.HitsNow 1}}has{{else}}have{{end}} had one.{{end}}
+  </p>
+
+  <div class="chart">
+    <svg class="bar-chart" viewBox="0 0 600 120" role="img" aria-label="Baseline p-values from 1,000 random allocations, in steps of 0.05, against the even spread that chance predicts.">
+      {{range $i, $b := $r.PBars}}
+      <rect class="bar grow{{if eq $i 0}} bar-extreme{{end}}" data-i="{{$i}}" x="{{fx (add $b.X 0.75) 1}}" y="{{fx (sub 120 (mul $b.H 108)) 1}}" width="28.5" height="{{fx (mul $b.H 108) 1}}" rx="2" data-tip="p from {{fx (mul $i 0.05) 2}} to {{fx (mul (addInt $i 1) 0.05) 2}}: {{$b.Count}}" />
+      {{end}}
+      <line class="expected" x1="0" x2="600" y1="{{fx (sub 120 (mul $r.ExpectedX 108)) 1}}" y2="{{fx (sub 120 (mul $r.ExpectedX 108)) 1}}" />
+      <line class="baseline" x1="0" x2="600" y1="119.5" y2="119.5" />
+    </svg>
+    <div class="chart-ticks" aria-hidden="true">
+      <span data-left="0">0</span><span data-left="25">0.25</span><span data-left="50">0.5</span><span data-left="75">0.75</span><span data-left="100">1</span>
+    </div>
+  </div>
+  <p class="chart-note">The bars count the baseline p-values of 1,000 random allocations in steps of 0.05, and the darker bar holds those below 0.05, {{pct $r.ShareBelow}} of them. The dashed line is the even spread that chance predicts.</p>
+</div>
+{{end}}
