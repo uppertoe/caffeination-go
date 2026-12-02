@@ -161,3 +161,10 @@ work on one area does not touch another's files.
   page's gutter, muted links, and room above a phone's order bar. Playwright's
   own Firefox does not start on macOS 27, so the check drives the installed
   Firefox over WebDriver BiDi when it has to.
+- 2026-12-03: Stage 5 browser check passes in Chromium, Firefox and WebKit at
+  1280 and 390 px. Stage 6: cut over on RCH (rch-server-image c3e8f78) and MCH
+  (mch-server-image 1b0d03d), image 3413878. Each server's deploy hook kept
+  the Python database at `/data/pre-go/` on the volume; delete it after
+  2027-01-03 if the Go app has run cleanly. `SECRET_KEY` stays in each
+  server's secrets only for a rollback; `LEGACY_SECRET_KEY` can go after
+  2027-12-03, when the old cookies have expired.
