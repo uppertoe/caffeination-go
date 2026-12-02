@@ -1,0 +1,17 @@
+{{- /* A named drink from the builder: a guest joining (J4), or a joiner
+   adding a drink for a colleague (J9). Included from _join_body.html with
+   the page, which provides join_location, join_error and join_offline. */ -}}
+<form hx-post="{{.JoinPath}}/guest" hx-target="#join-body" hx-swap="outerHTML show:window:top" class="join-form"
+  x-data="joinBuilder" data-rules="{{rules_json}}" data-initial="{{json .Builder.Initial}}"
+  x-on:htmx:send-error="goneOffline" x-on:htmx:before-request="backOnline">
+  <input type="hidden" name="mode" value="{{if eq .State "joined"}}colleague{{else}}guest{{end}}">
+  {{- if .JoinerToken}}<input type="hidden" name="joiner" value="{{.JoinerToken}}">{{end}}
+  {{template "join_error" .}}
+  <label for="guest-name">{{if eq .State "joined"}}Your colleague's name:{{else}}Your name:{{end}}</label>
+  <input id="guest-name" type="text" name="display_name" maxlength="40" autocomplete="off"
+    value="{{index .Form "display_name"}}">
+  {{template "_drink_fields.html" .Builder}}
+  <div class="join-field">{{template "join_location" (dict "P" . "ID" "loc-guest")}}</div>
+  {{template "join_offline" .}}
+  <button type="submit">{{if eq .State "joined"}}Add your colleague's drink{{else}}Add my drink{{end}}</button>
+</form>

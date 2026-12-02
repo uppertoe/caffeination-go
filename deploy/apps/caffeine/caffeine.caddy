@@ -162,48 +162,66 @@ caffeine.{$DOMAIN} {
 	handle @r30 {
 		import role "caffeine" "user" caffeine:8080
 	}
-	# GET /<$>: role user or network
-	@r31 path /
+	# GET /join: role user or network
+	@r31 path /join
 	handle @r31 {
 		import role "caffeine" "user" caffeine:8080
 	}
-	# POST /onboard/claim/<user_id>: role user or network
-	@r32 path /onboard/claim/*
+	# GET /<$>: role user or network
+	@r32 path /
 	handle @r32 {
 		import role "caffeine" "user" caffeine:8080
 	}
-	# POST /order/remove/<target_id>: role user or network
-	@r33 path /order/remove/*
+	# POST /onboard/claim/<user_id>: role user or network
+	@r33 path /onboard/claim/*
 	handle @r33 {
 		import role "caffeine" "user" caffeine:8080
 	}
-	# POST /order/add/<target_id>: role user or network
-	@r34 path /order/add/*
+	# POST /order/remove/<target_id>: role user or network
+	@r34 path /order/remove/*
 	handle @r34 {
 		import role "caffeine" "user" caffeine:8080
 	}
-	# GET /orders/<order_id>, POST /orders/<order_id>/add/<target_id>, POST /orders/<order_id>/cap, POST /orders/<order_id>/clear, POST /orders/<order_id>/closing, POST /orders/<order_id>/code/replace, GET /orders/<order_id>/delete, POST /orders/<order_id>/joins/close, POST /orders/<order_id>/joins/extend, GET /orders/<order_id>/live, POST /orders/<order_id>/remove/<target_id>, GET /orders/<order_id>/share/panel, POST /orders/<order_id>/status: role user or network
-	@r35 path /orders/*
+	# GET /join/save/<code>, POST /join/save/<code>/claim, POST /join/save/<code>/new: role user or network
+	@r35 path /join/save/*
 	handle @r35 {
 		import role "caffeine" "user" caffeine:8080
 	}
-	# POST /people/<person_id>/drink, GET /people/<person_id>/edit: role user or network
-	@r36 path /people/*
+	# POST /order/add/<target_id>: role user or network
+	@r36 path /order/add/*
 	handle @r36 {
 		import role "caffeine" "user" caffeine:8080
 	}
-	# GET /static/: public (stylesheets, scripts, fonts and images)
-	@r37 path /static /static/*
+	# GET /orders/<order_id>, POST /orders/<order_id>/add/<target_id>, POST /orders/<order_id>/cap, POST /orders/<order_id>/clear, POST /orders/<order_id>/closing, POST /orders/<order_id>/code/replace, GET /orders/<order_id>/delete, POST /orders/<order_id>/joins/close, POST /orders/<order_id>/joins/extend, GET /orders/<order_id>/live, POST /orders/<order_id>/remove/<target_id>, GET /orders/<order_id>/share/panel, POST /orders/<order_id>/status: role user or network
+	@r37 path /orders/*
 	handle @r37 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /people/<person_id>/drink, GET /people/<person_id>/edit: role user or network
+	@r38 path /people/*
+	handle @r38 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /static/: public (stylesheets, scripts, fonts and images)
+	@r39 path /static /static/*
+	handle @r39 {
 		# scaffold-lint: open-path -- /static /static/*: stylesheets, scripts, fonts and images
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}
 	}
 	# GET /brand/: public (logo and icons)
-	@r38 path /brand /brand/*
-	handle @r38 {
+	@r40 path /brand /brand/*
+	handle @r40 {
 		# scaffold-lint: open-path -- /brand /brand/*: logo and icons
+		reverse_proxy caffeine:8080 {
+			import strip_public
+		}
+	}
+	# GET /j/<code>, POST /j/<code>/guest, POST /j/<code>/line/<target_id>/location, POST /j/<code>/line/<target_id>/remove, POST /j/<code>/line/<target_id>/usual, POST /j/<code>/one-off, POST /j/<code>/usual: public (join links for a shared coffee order; the code admits a colleague to that one live order only)
+	@r41 path /j/*
+	handle @r41 {
+		# scaffold-lint: open-path -- /j/*: join links for a shared coffee order; the code admits a colleague to that one live order only
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}

@@ -1,0 +1,29 @@
+{{- /* The joiner's page (join.go): the code form at /join, or an order at
+   /j/<code>. The body is _join_body.html, which every form on the page gets
+   back. */ -}}
+{{define "title"}}{{.Data.PageTitle}}{{end}}
+
+{{- /* The link's preview in a group chat, while the order takes drinks. A
+   finished or unknown order keeps the plain preview, so an old link does
+   not advertise it. The image URL is absolute, as preview fetchers need. */}}
+{{define "preview"}}
+{{- if .Data.Preview}}
+<meta property="og:site_name" content="{{.Site.AppName}}" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Add your drink to {{.Data.Possessive}} order" />
+<meta property="og:description" content="{{.Data.Invite}}" />
+<meta name="description" content="{{.Data.Invite}}" />
+<meta property="og:image" content="{{.Data.OGImage}}" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="The caffeine cup, with the words: Add your drink to the order" />
+<meta name="twitter:card" content="summary_large_image" />
+{{- else}}
+<meta property="og:site_name" content="{{.Site.AppName}}" />
+<meta property="og:title" content="{{.Site.AppName}}" />
+{{- end}}
+{{end}}
+
+{{define "content"}}
+{{template "_join_body.html" .}}
+{{end}}

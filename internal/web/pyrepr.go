@@ -19,6 +19,15 @@ type pyNone struct{}
 // pyTuple is a Python tuple, as opposed to a list.
 type pyTuple []any
 
+// pyDict is a Python dict, its keys in insertion order.
+type pyDict []pyItem
+
+// pyItem is one key and value of a pyDict.
+type pyItem struct {
+	Key   string
+	Value any
+}
+
 func pyRepr(v any) string {
 	var b strings.Builder
 	writeRepr(&b, v)
@@ -55,6 +64,17 @@ func writeRepr(b *strings.Builder, v any) {
 		writeSeq(b, x, "[", "]", false)
 	case pyTuple:
 		writeSeq(b, x, "(", ")", true)
+	case pyDict:
+		b.WriteString("{")
+		for i, it := range x {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString(pyStrRepr(it.Key))
+			b.WriteString(": ")
+			writeRepr(b, it.Value)
+		}
+		b.WriteString("}")
 	default:
 		panic(fmt.Sprintf("pyRepr: %T", v))
 	}

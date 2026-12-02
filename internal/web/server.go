@@ -18,6 +18,7 @@ import (
 
 	"github.com/uppertoe/caffeination-go/brand"
 	"github.com/uppertoe/caffeination-go/internal/config"
+	"github.com/uppertoe/caffeination-go/internal/joining"
 	"github.com/uppertoe/caffeination-go/internal/store"
 )
 
@@ -50,6 +51,13 @@ type Server struct {
 	// to, as the Python app's coffee_id cookie did (identity.go).
 	jar *device.Jar
 	who *device.Cookie[string]
+
+	// The joiner's pages (join.go): the orders a device joined, as the
+	// Python app's join cookie did; the count of unknown codes tried; and
+	// the key that signs the guest form's joiner id.
+	joined   *device.Cookie[joinedCookie]
+	attempts *joining.CodeAttempts
+	tokenKey []byte
 }
 
 // Site is what every page shows about the app.
@@ -98,6 +106,7 @@ func New(d Deps) (*Server, error) {
 	if err := s.setUpCookies(); err != nil {
 		return nil, err
 	}
+	s.setUpJoin()
 	s.pages, err = parsePages(s)
 	if err != nil {
 		return nil, err
