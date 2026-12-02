@@ -147,3 +147,17 @@ work on one area does not touch another's files.
   an app set together with the person's own (before, Python's were dropped
   once a person was named), maps the guests' random joiner ids, masks the
   guest form's joiner token and normalises absolute asset URLs.
+- 2026-12-03: Stage 5 (the browser) on branch `stage-5-browser`.
+  `e2e/browser_check.py` now drives the app's journeys on the parity fixture
+  (onboarding and the drink builder's rules; the roster, the order and the
+  till; a new person, a one-off and an edit; sharing, the QR code, a guest
+  and a colleague joining by link, the buyer's poll and stopping sharing; an
+  advance order's page, band, strip and closing time; both statistics pages
+  and their components; the theme, privacy and 404) in Chromium, Firefox and
+  WebKit at 1280 and 390 pixels, and passes with no CSP violation, console
+  error or warning, failed request or sideways scroll. Screenshots in Firefox
+  match the Python app's page for page. The one change it led to is the site
+  footer, which the template adds and Python never had: it now has the
+  page's gutter, muted links, and room above a phone's order bar. Playwright's
+  own Firefox does not start on macOS 27, so the check drives the installed
+  Firefox over WebDriver BiDi when it has to.

@@ -755,7 +755,7 @@ func TestAJoinLinkPreviewsTheInvitationWhileItTakesDrinks(t *testing.T) {
 	locked := preview(T(bot.get("/j/" + code)))
 	unknown := preview(T(bot.get("/j/ZZZZZZ")))
 	if open["og:title"] != "Add your drink to Sarah's order" || open["twitter:card"] != "summary_large_image" ||
-		!regexp.MustCompile(`^Sarah is ordering coffee\. You can add your drink here until \d+:\d\d [ap]m$`).MatchString(open["og:description"]) ||
+		!regexp.MustCompile(`^Sarah is ordering coffee\. You can add your drink here until \d+:\d\d [ap]m( on \w+ \d+ \w+)?$`).MatchString(open["og:description"]) ||
 		!strings.HasPrefix(open["og:image"], origin+"/static/img/share-card.png") {
 		t.Fatalf("%v", open)
 	}
