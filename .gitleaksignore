@@ -1,0 +1,6 @@
+# Test keys, not secrets: each is a fixed value that a test or the parity
+# harness signs fake cookies with, and none is used on any server.
+c052b29bf256f91b009f0040ed48f90e2283dd41:internal/config/config_test.go:generic-api-key:8
+c052b29bf256f91b009f0040ed48f90e2283dd41:internal/web/web_test.go:generic-api-key:26
+c052b29bf256f91b009f0040ed48f90e2283dd41:internal/web/web_test.go:generic-api-key:38
+f61683753c2b71861d5f35547b5836f0f483a9b9:tools/parity/parity.py:generic-api-key:50
