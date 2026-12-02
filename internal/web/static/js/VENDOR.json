@@ -16,6 +16,14 @@
       "file": "/dist/cdn.min.js",
       "url": "https://cdn.jsdelivr.net/npm/@alpinejs/csp@3.17.5/dist/cdn.min.js",
       "sha256": "SMFwySAy5SfLrnG4znXPH5bKBvqGmmEg7w/kONjpLDY="
+    },
+    {
+      "path": "vendor/pico.min.css",
+      "package": "@picocss/pico",
+      "version": "2.0.6",
+      "file": "/css/pico.min.css",
+      "url": "https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css",
+      "sha256": "3V/VWRr9ge4h3MEXrYXAFNw/HxncLXt9EB6grMKSdMI="
     }
   ]
 }

@@ -38,9 +38,9 @@ webhooks: []
 # The app's roles beyond user, which every app has. A route needs a role with
 # access.Role in internal/web/server.go, and the sign-in service's
 # administrator decides who holds each role on the app's page there.
-roles:
-  - name: admin
-    label: Administrator
+# Caffeine has only the user role, which the gateway gives to staff and to
+# the hospital network.
+roles: []
 
 # Gateway groups whose members the app reads when nobody is signed in, such
 # as for a weekly email to a group (see docs/RECIPES.md). The server gives

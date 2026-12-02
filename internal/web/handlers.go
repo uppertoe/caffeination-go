@@ -1,83 +1,90 @@
 package web
 
 import (
-	"errors"
+	"encoding/json"
+	"fmt"
+	"io/fs"
 	"net/http"
-
-	"github.com/uppertoe/caffeination-go/internal/store"
+	"time"
 )
 
-func (s *Server) home(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, http.StatusOK, "home.html", s.site.Title, nil)
-}
-
 func (s *Server) privacy(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, http.StatusOK, "privacy.html", "Privacy", nil)
+	s.render(w, r, http.StatusOK, page{Name: "privacy.html"})
 }
 
-type notesView struct {
-	Notes     []store.Note
-	Error     string
-	Body      string // the refused text, shown again
-	MaxLength int
+type manifestIcon struct {
+	Src     string `json:"src"`
+	Sizes   string `json:"sizes"`
+	Type    string `json:"type"`
+	Purpose string `json:"purpose,omitempty"`
 }
 
-func (s *Server) notes(w http.ResponseWriter, r *http.Request) {
-	notes, err := s.store.Notes(r.Context(), 50)
+// webmanifest is the installable app's manifest. It is served from a route,
+// not /static, so that the installed name is the server's own APP_NAME.
+func (s *Server) webmanifest(w http.ResponseWriter, r *http.Request) {
+	m := struct {
+		Name            string         `json:"name"`
+		ShortName       string         `json:"short_name"`
+		Description     string         `json:"description"`
+		StartURL        string         `json:"start_url"`
+		Display         string         `json:"display"`
+		BackgroundColor string         `json:"background_color"`
+		ThemeColor      string         `json:"theme_color"`
+		Icons           []manifestIcon `json:"icons"`
+	}{
+		Name: s.site.AppName, ShortName: s.site.AppName, Description: "Sort the office coffee run.",
+		StartURL: "/", Display: "standalone", BackgroundColor: "#fff8f0", ThemeColor: "#fff8f0",
+		Icons: []manifestIcon{
+			{Src: s.static.URL("img/icon-192.png"), Sizes: "192x192", Type: "image/png", Purpose: "any maskable"},
+			{Src: s.static.URL("img/icon-512.png"), Sizes: "512x512", Type: "image/png", Purpose: "any maskable"},
+			{Src: s.static.URL("img/favicon.svg"), Sizes: "any", Type: "image/svg+xml"},
+		},
+	}
+	w.Header().Set("Content-Type", "application/manifest+json")
+	_ = json.NewEncoder(w).Encode(m)
+}
+
+// serviceWorker is static/sw.js served from the root, so that its scope
+// covers every page. It only shows notifications.
+func (s *Server) serviceWorker(w http.ResponseWriter, r *http.Request) {
+	b, err := fs.ReadFile(embedded, "static/sw.js")
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "notes.html", "Shared notes", notesView{Notes: notes, MaxLength: store.MaxNoteLength})
+	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	_, _ = w.Write(b)
 }
 
-// addNote answers htmx with the refreshed list. A plain form post is
-// redirected after a successful save, and shown the page again with the
-// error and the typed text when the note is refused, so the page works
-// without JavaScript too.
-func (s *Server) addNote(w http.ResponseWriter, r *http.Request) {
-	v := notesView{MaxLength: store.MaxNoteLength}
-	body := r.FormValue("body")
-	if _, err := s.store.AddNote(r.Context(), body); err != nil {
-		if !errors.Is(err, store.ErrNoteLength) {
-			s.fail(w, r, err)
-			return
-		}
-		v.Error = "A note must be between 1 and 2,000 characters."
-		v.Body = body
-	}
-	htmx := r.Header.Get("HX-Request") == "true"
-	if !htmx && v.Error == "" {
-		http.Redirect(w, r, "/notes", http.StatusSeeOther)
-		return
-	}
-	notes, err := s.store.Notes(r.Context(), 50)
-	if err != nil {
-		s.fail(w, r, err)
-		return
-	}
-	v.Notes = notes
-	if htmx {
-		status := http.StatusOK
-		if v.Error != "" {
-			status = http.StatusUnprocessableEntity
-		}
-		s.renderPartial(w, r, status, "note-list", v)
-		return
-	}
-	s.render(w, r, http.StatusUnprocessableEntity, "notes.html", "Shared notes", v)
+// serverTiming adds the Server-Timing header the Python app sent on every
+// response, app;dur=<milliseconds>, so the browser's network panel shows how
+// long the app took apart from the network.
+func serverTiming(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(&timingWriter{ResponseWriter: w, start: time.Now()}, r)
+	})
 }
 
-type adminView struct {
-	NoteCount int
-	Role      string
+type timingWriter struct {
+	http.ResponseWriter
+	start time.Time
+	wrote bool
 }
 
-func (s *Server) admin(w http.ResponseWriter, r *http.Request) {
-	n, err := s.store.CountNotes(r.Context())
-	if err != nil {
-		s.fail(w, r, err)
-		return
+func (t *timingWriter) stamp() {
+	if !t.wrote {
+		t.wrote = true
+		ms := float64(time.Since(t.start).Microseconds()) / 1000
+		t.Header().Add("Server-Timing", fmt.Sprintf("app;dur=%.1f", ms))
 	}
-	s.render(w, r, http.StatusOK, "admin.html", "Administration", adminView{NoteCount: n, Role: "Administrator"})
 }
+
+func (t *timingWriter) WriteHeader(code int) { t.stamp(); t.ResponseWriter.WriteHeader(code) }
+func (t *timingWriter) Write(b []byte) (int, error) {
+	t.stamp()
+	return t.ResponseWriter.Write(b)
+}
+
+// Unwrap lets http.ResponseController reach the underlying writer.
+func (t *timingWriter) Unwrap() http.ResponseWriter { return t.ResponseWriter }

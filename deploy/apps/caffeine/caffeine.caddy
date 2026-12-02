@@ -2,46 +2,45 @@
 # change the routes in the app, then run make generate.
 # Keep comments free of braces: the server's route renderer counts them.
 # scaffold-app-label: "Caffeine"
-# scaffold-roles: admin "Administrator"
 caffeine.{$DOMAIN} {
-	# GET /healthz: public (container health check)
-	@r1 path /healthz
+	# GET /site.webmanifest: public (the installable app's manifest)
+	@r1 path /site.webmanifest
 	handle @r1 {
+		# scaffold-lint: open-path -- /site.webmanifest: the installable app's manifest
+		reverse_proxy caffeine:8080 {
+			import strip_public
+		}
+	}
+	# GET /healthz: public (container health check)
+	@r2 path /healthz
+	handle @r2 {
 		# scaffold-lint: open-path -- /healthz: container health check
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}
 	}
 	# GET /privacy: public (the privacy policy)
-	@r2 path /privacy
-	handle @r2 {
+	@r3 path /privacy
+	handle @r3 {
 		# scaffold-lint: open-path -- /privacy: the privacy policy
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}
 	}
-	# GET /admin: role admin
-	@r3 path /admin
-	handle @r3 {
-		import role "caffeine" "admin" caffeine:8080
-	}
-	# GET /notes, POST /notes: role user
-	@r4 path /notes
+	# GET /sw.js: role user or network
+	@r4 path /sw.js
 	handle @r4 {
 		import role "caffeine" "user" caffeine:8080
 	}
-	# GET /<$>: public (the landing page)
+	# GET /<$>: role user or network
 	@r5 path /
 	handle @r5 {
-		# scaffold-lint: open-path -- /: the landing page
-		reverse_proxy caffeine:8080 {
-			import strip_public
-		}
+		import role "caffeine" "user" caffeine:8080
 	}
-	# GET /static/: public (stylesheets, scripts and fonts)
+	# GET /static/: public (stylesheets, scripts, fonts and images)
 	@r6 path /static /static/*
 	handle @r6 {
-		# scaffold-lint: open-path -- /static /static/*: stylesheets, scripts and fonts
+		# scaffold-lint: open-path -- /static /static/*: stylesheets, scripts, fonts and images
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}

@@ -1,42 +1,116 @@
 {{define "layout"}}<!doctype html>
-<html lang="en-AU">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{if .Title}}{{.Title}} – {{end}}{{.Site.Title}}</title>
-<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyCacheSize":0,"includeIndicatorStyles":false,"refreshOnHistoryMiss":true,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true,"error":true},{"code":"[45]..","swap":false,"error":true}]}'>
-<link rel="icon" href="{{brand "icon-32.png"}}" sizes="32x32">
-<link rel="icon" href="{{brand "icon.svg"}}" type="image/svg+xml">
-<link rel="apple-touch-icon" href="{{brand "icon-180.png"}}">
-<link rel="stylesheet" href="{{brand "brand.css"}}">
-<link rel="stylesheet" href="{{asset "app.css"}}">
-<script src="{{asset "js/app.js"}}" defer></script>
-<script src="{{asset "js/vendor/htmx.min.js"}}" defer></script>
-<script src="{{asset "js/vendor/alpine-csp.min.js"}}" defer></script>
-</head>
-<body>
-{{if .Site.HealthUnattested}}
-<div class="banner" role="alert">This is a prototype. It is not approved to hold real patient information, so please do not enter any.</div>
-{{end}}
-<header class="masthead">
-  <a class="masthead-name" href="/"><img src="{{brand "logo.svg"}}" alt="" width="28" height="28"> {{.Site.Title}}</a>
-  {{if .SignedIn}}
-  <nav class="masthead-nav" x-data="menu">
-    <button type="button" class="menu-button" x-on:click="toggle" x-bind:aria-expanded="expanded">Menu</button>
-    <ul class="menu" x-bind:class="menuClass">
-      <li><a href="/notes">Shared notes</a></li>
-      {{if .Identity.HasRole .Site.AdminRole}}<li><a href="/admin">Administration</a></li>{{end}}
-      <li><a href="{{.Site.SignOutURL}}">Sign out</a></li>
-    </ul>
-  </nav>
-  {{end}}
-</header>
-<main class="page">
-{{template "content" .}}
-</main>
-<footer class="footer">
-  <p>{{.Site.Organisation}}. For help, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>
-  <p><a href="/privacy">Privacy</a></p>
-</footer>
-</body>
+<html lang="en"{{with .HTMLClass}} class="{{.}}"{{end}}>
+  <head>
+    <meta charset="utf-8" />
+    <!-- interactive-widget=resizes-content: on Android the layout viewport
+         shrinks when the keyboard opens, so dvh units and scrollIntoView work
+         above it. iOS ignores the hint; static/js/app.js covers it there. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff8f0" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+
+    <!-- Theme resolver: it must run before first paint, so that a stored
+         light or dark choice never flashes the wrong theme, which is why it
+         is the page's one inline script, allowed by its nonce. It stamps
+         data-theme and data-theme-pref on <html> and defines cycleTheme(),
+         which the header's theme button calls (static/js/app.js). -->
+    <script nonce="{{.Nonce}}">
+      (() => {
+        const KEY = "theme";
+        const mq = window.matchMedia("(prefers-color-scheme: dark)");
+        const stored = () => {
+          try { const v = localStorage.getItem(KEY); return v === "light" || v === "dark" ? v : null; }
+          catch { return null; }
+        };
+        const apply = () => {
+          const pref = stored();
+          const theme = pref || (mq.matches ? "dark" : "light");
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.dataset.themePref = pref || "system";
+          document.querySelectorAll('meta[name="theme-color"]').forEach((m) =>
+            m.setAttribute("content", theme === "dark" ? "#000000" : "#fff8f0"));
+        };
+        mq.addEventListener("change", () => { if (!stored()) apply(); });
+        window.cycleTheme = () => {
+          const next = { system: "light", light: "dark", dark: "system" }[stored() || "system"];
+          try { next === "system" ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, next); }
+          catch {}
+          apply();
+        };
+        apply();
+      })();
+    </script>
+    <title>{{block "title" .}}{{.Site.AppName}}{{end}}</title>
+    {{- /* What a chat app shows for a link to this page. The join page
+           overrides it while its order takes drinks. */}}
+    {{block "preview" .}}
+    <meta property="og:site_name" content="{{.Site.AppName}}" />
+    <meta property="og:title" content="{{.Site.AppName}}" />
+    {{end}}
+
+    <link rel="icon" href="{{asset "img/favicon.svg"}}" type="image/svg+xml" />
+    <link rel="icon" href="{{asset "img/favicon-32.png"}}" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="{{asset "img/apple-touch-icon.png"}}" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Stylesheets before the font preloads, so the browser requests them
+         first. Over a slow link the fonts otherwise take the bandwidth, and
+         Firefox paints the page unstyled while the stylesheets wait. -->
+    <link rel="stylesheet" href="{{asset "js/vendor/pico.min.css"}}" />
+    <link rel="stylesheet" href="{{asset "coffee.css"}}" />
+
+    <!-- Display type, self-hosted. Every latin face is preloaded so it is
+         ready at first paint: the faces use font-display: block. The URLs
+         carry the same version the stylesheet's @font-face rules do, so each
+         font is fetched once and then cached. -->
+    <link rel="preload" href="{{asset "fonts/shrikhand-latin.woff2"}}" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{{asset "fonts/fraunces-latin.woff2"}}" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{{asset "fonts/fraunces-italic-latin.woff2"}}" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{{asset "fonts/baloo2-latin.woff2"}}" as="font" type="font/woff2" crossorigin />
+
+    <!-- htmx swaps 4xx responses: validation errors (409 name taken, 422 bad
+         input, 404 stale claim) come back as fragments that must reach the
+         page. 5xx stays an error. style is left out of attributesToSettle
+         because Alpine owns it. The rest is the template's: no eval, no
+         script tags, requests to this site only, and no injected style. -->
+    <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"includeIndicatorStyles":false,"attributesToSettle":["class","width","height"],"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[4]..","swap":true},{"code":"[5]..","swap":false,"error":true}]}' />
+
+    <!-- Vendored and deferred: they run in document order once the page is
+         parsed. app.js registers Alpine components and directives on
+         alpine:init, so it comes before Alpine. -->
+    <script defer src="{{asset "js/vendor/htmx.min.js"}}"></script>
+    <script defer src="{{asset "js/app.js"}}"></script>
+    {{- range .Scripts}}
+    <script defer src="{{asset .}}"></script>
+    {{- end}}
+    <script defer src="{{asset "js/vendor/alpine-csp.min.js"}}"></script>
+  </head>
+  <body>
+    <main class="container">
+      {{block "brand" .}}
+      <header class="brand">
+        <img class="brand-mark" src="{{asset "img/brand-mark.svg"}}" alt="" aria-hidden="true" width="48" height="48" />
+        <div>
+          <p class="brand-title"><a href="/" class="brand-link">{{.Site.AppNameHead}}{{if .Site.AppNameDomain}}<span class="brand-at">@</span><span class="brand-domain">{{.Site.AppNameDomain}}</span>{{end}}</a></p>
+          <p class="brand-tagline">{{.Site.Tagline}}</p>
+        </div>
+        {{template "theme_toggle"}}
+      </header>
+      {{end}}
+      {{block "content" .}}{{end}}
+    </main>
+    <footer class="site-footer">
+      <p>{{with .Site.Organisation}}{{.}}. {{end}}{{with .Site.ContactEmail}}For help, you can contact <a href="mailto:{{.}}">{{.}}</a>. {{end}}<a href="/privacy">Privacy</a></p>
+    </footer>
+  </body>
 </html>{{end}}
+
+{{define "theme_toggle"}}
+        <button type="button" class="theme-toggle outline" data-theme-toggle aria-label="Colour theme: cycles system, light, dark">
+          {{- /* Icons: Phosphor (phosphoricons.com, MIT) circle-half, sun and moon, fill weight. */}}
+          <span class="theme-opt theme-opt-system"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg> Auto</span>
+          <span class="theme-opt theme-opt-light"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm8,24a64,64,0,1,0,64,64A64.07,64.07,0,0,0,128,64ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg> Light</span>
+          <span class="theme-opt theme-opt-dark"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M235.54,150.21a104.84,104.84,0,0,1-37,52.91A104,104,0,0,1,32,120,103.09,103.09,0,0,1,52.88,57.48a104.84,104.84,0,0,1,52.91-37,8,8,0,0,1,10,10,88.08,88.08,0,0,0,109.8,109.8,8,8,0,0,1,10,10Z"/></svg> Dark</span>
+        </button>
+{{end}}

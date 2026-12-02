@@ -1,6 +1,6 @@
-// Package web holds the app's pages. Routes are registered in one place,
-// Routes below, each with its access level; the Caddy snippet in deploy/ is
-// generated from the same list (make generate).
+// Package web holds caffeine's pages. Routes are registered in one place,
+// Routes below, which calls each area's own function; the Caddy snippet in
+// deploy/ is generated from the same list (make generate).
 package web
 
 import (
@@ -8,12 +8,12 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
-	"net/url"
+	"strings"
+	"time"
 
 	"github.com/uppertoe/vps-app-kit/access"
 	"github.com/uppertoe/vps-app-kit/assets"
-	"github.com/uppertoe/vps-app-kit/gateway"
-	"github.com/uppertoe/vps-app-kit/mail"
+	"github.com/uppertoe/vps-app-kit/device"
 	"github.com/uppertoe/vps-app-kit/router"
 
 	"github.com/uppertoe/caffeination-go/brand"
@@ -24,56 +24,51 @@ import (
 //go:embed static all:templates
 var embedded embed.FS
 
-// AdminRole is the app role that opens the admin pages. It is declared under
-// roles in app.yaml, and the gateway's admin pages decide who holds it.
-const AdminRole = "admin"
-
 // Deps are what the server is built from. main.go fills every field.
 type Deps struct {
 	Config config.Config
 	Store  *store.Store
 	Log    *slog.Logger
-	// HTTP is the only client for outside services. It reaches only the
-	// hosts listed under outbound in app.yaml (see docs/RECIPES.md).
-	HTTP *http.Client
-	// Mail sends email: through SES, to the log, or nowhere, as
-	// EMAIL_BACKEND says.
-	Mail mail.Sender
-	// Members reads a group's members from the gateway, for work done when
-	// nobody is signed in. It answers ErrMembersNotConfigured until the
-	// platform owner has enabled it for the app (see docs/RECIPES.md).
-	Members *gateway.MembersClient
-	Site    Site
+	Site   Site
+	// Now is the clock; nil means time.Now. Tests set it.
+	Now func() time.Time
 }
 
 // Server holds what the handlers share.
 type Server struct {
-	cfg     config.Config
-	store   *store.Store
-	log     *slog.Logger
-	http    *http.Client
-	mail    mail.Sender
-	members *gateway.MembersClient
-	static  *assets.Set
-	brand   *assets.Set
-	pages   *pages
-	site    Site
+	cfg    config.Config
+	store  *store.Store
+	log    *slog.Logger
+	static *assets.Set
+	brand  *assets.Set
+	pages  *pages
+	site   Site
+	now    func() time.Time
+	tz     *time.Location
+
+	// jar signs the device cookies. who names the person a device belongs
+	// to, as the Python app's coffee_id cookie did (identity.go).
+	jar *device.Jar
+	who *device.Cookie[string]
 }
 
 // Site is what every page shows about the app.
 type Site struct {
-	Title            string
-	Organisation     string
-	ContactEmail     string
-	HealthUnattested bool
-	AuthURL          string
-	// SignOutURL is the gateway's sign-out page, carrying this app's home
-	// page as rd, so that signing in again returns here rather than to the
-	// gateway's welcome page. New sets it from AuthURL and PUBLIC_URL.
-	SignOutURL string
-	AdminRole  string
-	// DataClass is app.yaml's data_class: none, personal or health.
-	DataClass string
+	// AppName is the per-server name, such as caffeine@RCH. The header shows
+	// AppNameHead, then @ and AppNameDomain when there is one.
+	AppName       string
+	AppNameHead   string
+	AppNameDomain string
+	Tagline       string
+	Organisation  string
+	ContactEmail  string
+}
+
+// NewSite fills in the parts of the site's name.
+func NewSite(appName, tagline, organisation, contact string) Site {
+	head, domain, _ := strings.Cut(appName, "@")
+	return Site{AppName: appName, AppNameHead: head, AppNameDomain: domain, Tagline: tagline,
+		Organisation: organisation, ContactEmail: contact}
 }
 
 // New builds the server. Store may be nil when only the route list is
@@ -91,14 +86,18 @@ func New(d Deps) (*Server, error) {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	d.Site.AdminRole = AdminRole
-	if d.Site.AuthURL != "" && d.Config.PublicURL != "" {
-		d.Site.SignOutURL = d.Site.AuthURL + "/logout?rd=" + url.QueryEscape(d.Config.PublicURL+"/")
-	} else if d.Site.AuthURL != "" {
-		d.Site.SignOutURL = d.Site.AuthURL + "/logout"
+	if d.Now == nil {
+		d.Now = time.Now
 	}
-	s := &Server{cfg: d.Config, store: d.Store, log: d.Log, http: d.HTTP, mail: d.Mail, members: d.Members,
-		static: static, brand: brandSet, site: d.Site}
+	tz, err := time.LoadLocation(d.Config.Timezone)
+	if err != nil || d.Config.Timezone == "" {
+		tz = melbourne
+	}
+	s := &Server{cfg: d.Config, store: d.Store, log: d.Log, static: static, brand: brandSet, site: d.Site,
+		now: d.Now, tz: tz}
+	if err := s.setUpCookies(); err != nil {
+		return nil, err
+	}
 	s.pages, err = parsePages(s)
 	if err != nil {
 		return nil, err
@@ -106,23 +105,30 @@ func New(d Deps) (*Server, error) {
 	return s, nil
 }
 
+// Every page except the open ones needs the Caffeine User role, which the
+// gateway gives to staff and to the hospital network. A request admitted by
+// the network names nobody, and caffeine never needed it to: a person is who
+// their device cookie says, as before.
+var member = access.UserOrNetwork()
+
 // Routes registers every route. Read it as the app's access policy: each
 // line says who may reach a path. Add a route here and run make generate.
 func (s *Server) Routes() *router.Router {
 	rt := router.New(router.Options{PublicOrigin: s.cfg.PublicURL, Deny: s.deny})
 
-	rt.Handle("GET /static/", access.Public("stylesheets, scripts and fonts"), s.static.Handler())
+	rt.Handle("GET /static/", access.Public("stylesheets, scripts, fonts and images"), s.static.Handler())
 	rt.Handle("GET /brand/", access.Public("logo and icons"), s.brand.Handler())
-	rt.HandleFunc("GET /{$}", access.Public("the landing page"), s.home)
+	rt.HandleFunc("GET /site.webmanifest", access.Public("the installable app's manifest"), s.webmanifest)
 	rt.HandleFunc("GET /privacy", access.Public("the privacy policy"), s.privacy)
+	rt.HandleFunc("GET /sw.js", member, s.serviceWorker)
 
-	rt.HandleFunc("GET /notes", access.Role("user"), s.notes)
-	rt.HandleFunc("POST /notes", access.Role("user"), s.addNote)
-
-	rt.HandleFunc("GET /admin", access.Role(AdminRole), s.admin)
-
+	s.homeRoutes(rt)
+	s.orderRoutes(rt)
+	s.joinRoutes(rt)
+	s.statsRoutes(rt)
 	return rt
 }
 
-// Handler is Routes as an http.Handler.
-func (s *Server) Handler() http.Handler { return s.Routes() }
+// Handler is Routes as an http.Handler, with the Server-Timing header the
+// Python app sent on every response.
+func (s *Server) Handler() http.Handler { return serverTiming(s.Routes()) }

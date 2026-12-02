@@ -1,0 +1,2451 @@
+/* caffeination — coffee-house theme over PicoCSS.
+   Two palettes, switched by prefers-color-scheme:
+     flat white (light): #FFF8F0 #C08552 #8C5A3C #4B2E2B
+     dark roast  (dark):  #000000 #1F150C #412D15 #E1DCC9
+   Caramel (#C08552) is the shared brand accent; rust danger tones and the
+   muted/dim inks are derived for legibility on each background. */
+
+/* ---- Self-hosted display face (Fraunces, variable) ---------------------- *
+   Vendored under /static/vendor so no external CDN is hit (hospital networks
+   often block them). font-display: block makes every face deterministic:
+   text always renders in the intended font, never in a fallback that varies
+   with how quickly the file arrived. Every latin face is preloaded in
+   base.html, so the brief wait for it is rarely visible. */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("/static/fonts/fraunces-latin.woff2?v=__ASSET_V__") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("/static/fonts/fraunces-latin-ext.woff2?v=__ASSET_V__") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Fraunces";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("/static/fonts/fraunces-italic-latin.woff2?v=__ASSET_V__") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fraunces";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("/static/fonts/fraunces-italic-latin-ext.woff2?v=__ASSET_V__") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Section-heading face — Baloo 2, a rounded chunky sans that echoes the 70s
+   hero face while staying easy to read at h2/h3 sizes. Variable 400-800. */
+@font-face {
+  font-family: "Baloo 2";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: block;
+  src: url("/static/fonts/baloo2-latin.woff2?v=__ASSET_V__") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Baloo 2";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: block;
+  src: url("/static/fonts/baloo2-latin-ext.woff2?v=__ASSET_V__") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Hero display face — Shrikhand, the 70s Cooper-era fat serif used for the
+   wordmark and page headings. Single weight (400); font-synthesis is turned
+   off where it's used so nothing fakes a bold out of it. */
+@font-face {
+  font-family: "Shrikhand";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("/static/fonts/shrikhand-latin.woff2?v=__ASSET_V__") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Shrikhand";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("/static/fonts/shrikhand-latin-ext.woff2?v=__ASSET_V__") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --accent: #c08552; /* caramel — the shared brand accent in both themes */
+  --focus-ring: rgba(192, 133, 82, 0.35);
+  /* Warm, relaxed display serif for headings + wordmark. Fraunces is
+     self-hosted; the fallbacks are deliberately limited to base fonts that
+     every platform exposes, so Firefox's font-visibility guard doesn't block
+     (and log) lookups for OS-specific faces while Fraunces loads. */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  /* Wordmark + h1. Shrikhand carries the 70s look; the Fraunces stack is the
+     no-reflow fallback (font-display: optional on both). */
+  --font-hero: "Shrikhand", var(--font-display);
+  /* Section headings — rounded sans, sans fallbacks. */
+  --font-heading: "Baloo 2", "Avenir Next", "Trebuchet MS", sans-serif;
+}
+
+/* Hide Alpine-managed elements until Alpine initialises. */
+[x-cloak] { display: none !important; }
+
+/* ---- Theme palettes ------------------------------------------------------ *
+   Selectors are :root-level (0,2,0) on purpose: Pico's own light block is
+   `:root:not([data-theme=dark])`, which outranks a bare attribute selector.
+   The pre-paint script in base.html always resolves the user's preference
+   (localStorage override, else prefers-color-scheme) and stamps data-theme
+   on <html>, so these two blocks are the whole story. Light doubles as the
+   no-JS fallback — the app needs JS regardless (HTMX/Alpine). */
+:root:not([data-theme="dark"]) {
+  color-scheme: light;
+  --page-bg: #fff8f0;
+  --page-glow: #f7e8d6;
+  --card-bg: #fffdfa;
+  --card-line: rgba(140, 90, 60, 0.3);
+  --card-shadow: 0 0.5rem 1.4rem rgba(75, 46, 43, 0.08);
+  --soft-line: rgba(140, 90, 60, 0.28);
+  --ink: #4b2e2b;
+  --ink-strong: #4b2e2b;
+  --ink-muted: #8c5a3c;
+  --heading: #71432a;
+  --accent-ink: #4b2e2b;
+  --accent-hover-bg: #8c5a3c;
+  --accent-hover-ink: #fff8f0;
+  --row-tint: rgba(192, 133, 82, 0.08);
+  --card-band: rgba(192, 133, 82, 0.18);
+  --sec-ink: #8c5a3c;
+  --sec-bg: #8c5a3c;
+  --sec-bg-ink: #fff8f0;
+  --sec-hover-bg: #76503d;
+  --link: #8c5a3c;
+  --link-hover: #4b2e2b;
+  --field-bg: #ffffff;
+  --field-line: rgba(140, 90, 60, 0.45);
+  --field-placeholder: rgba(140, 90, 60, 0.75);
+  --line-strong: #8c5a3c;
+  --danger: #a9472a;
+  --danger-ink: #fff8f0;
+  --danger-hover: #8f3a22;
+  --danger-tint: rgba(169, 71, 42, 0.12);
+  --edge-fade: rgba(255, 253, 250, 0.97);
+  --pill-bg: #4b2e2b;
+  --pill-ink: #fff8f0;
+  --pill-line: #8c5a3c;
+  --pill-hover-bg: #8c5a3c;
+  --pill-hover-ink: #fff8f0;
+  --till-bg: rgba(192, 133, 82, 0.1);
+  --selection: rgba(192, 133, 82, 0.25);
+  --pattern-img: url("/static/img/coffee-pattern.svg?v=__ASSET_V__");
+  --pattern-opacity: 0.07;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page-bg: #000000;
+  --page-glow: #1f150c;
+  --card-bg: #1f150c;
+  --card-line: #412d15;
+  --card-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.55);
+  --soft-line: rgba(65, 45, 21, 0.85);
+  --ink: #e1dcc9;
+  --ink-strong: #e1dcc9;
+  --ink-muted: #a89e85;
+  --heading: #c08552;
+  --accent-ink: #1f150c;
+  --accent-hover-bg: #d29b69;
+  --accent-hover-ink: #1f150c;
+  --row-tint: rgba(65, 45, 21, 0.35);
+  --card-band: rgba(65, 45, 21, 0.35);
+  --sec-ink: #cbc0a6;
+  --sec-bg: #412d15;
+  --sec-bg-ink: #e1dcc9;
+  --sec-hover-bg: #55391b;
+  --link: #c08552;
+  --link-hover: #e1dcc9;
+  --field-bg: #140d05;
+  --field-line: #412d15;
+  --field-placeholder: rgba(225, 220, 201, 0.45);
+  --line-strong: #5a3d1d;
+  --danger: #d2693e;
+  --danger-ink: #1f150c;
+  --danger-hover: #dd7a4f;
+  --danger-tint: rgba(210, 105, 62, 0.15);
+  --edge-fade: rgba(31, 21, 12, 0.95);
+  --pill-bg: #e1dcc9;
+  --pill-ink: #1f150c;
+  --pill-line: #412d15;
+  --pill-hover-bg: #c08552;
+  --pill-hover-ink: #1f150c;
+  --till-bg: rgba(0, 0, 0, 0.5);
+  --selection: rgba(192, 133, 82, 0.35);
+  --pattern-img: url("/static/img/coffee-pattern-dark.svg?v=__ASSET_V__");
+  --pattern-opacity: 0.09;
+}
+
+/* ---- Pico variable mapping (theme-agnostic) ------------------------------ */
+:root:not([data-theme="dark"]),
+:root[data-theme="dark"] {
+  --pico-background-color: var(--page-bg);
+  --pico-color: var(--ink);
+  --pico-text-selection-color: var(--selection);
+  --pico-muted-color: var(--ink-muted);
+  --pico-muted-border-color: var(--soft-line);
+  --pico-border-radius: 0.75rem;
+
+  --pico-h1-color: var(--ink-strong);
+  --pico-h2-color: var(--heading);
+  --pico-h3-color: var(--heading);
+  --pico-h4-color: var(--heading);
+  --pico-h5-color: var(--heading);
+  --pico-h6-color: var(--heading);
+
+  /* Cards */
+  --pico-card-background-color: var(--card-bg);
+  --pico-card-border-color: var(--card-line);
+  --pico-card-box-shadow: var(--card-shadow);
+  --pico-card-sectioning-background-color: var(--card-band);
+
+  /* Primary (caramel) */
+  --pico-primary: var(--accent-ink);
+  --pico-primary-background: var(--accent);
+  --pico-primary-border: var(--accent);
+  --pico-primary-hover: var(--accent-hover-ink);
+  --pico-primary-hover-background: var(--accent-hover-bg);
+  --pico-primary-hover-border: var(--accent-hover-bg);
+  --pico-primary-focus: var(--focus-ring);
+  --pico-primary-inverse: var(--accent-ink);
+
+  /* Secondary */
+  --pico-secondary: var(--sec-ink);
+  --pico-secondary-background: var(--sec-bg);
+  --pico-secondary-border: var(--sec-ink);
+  --pico-secondary-hover: var(--ink-strong);
+  --pico-secondary-hover-background: var(--sec-hover-bg);
+  --pico-secondary-hover-border: var(--ink-strong);
+  --pico-secondary-focus: var(--focus-ring);
+  --pico-secondary-inverse: var(--sec-bg-ink);
+
+  /* Links */
+  --pico-link-color: var(--link);
+  --pico-link-hover-color: var(--link-hover);
+
+  /* Form elements */
+  --pico-form-element-background-color: var(--field-bg);
+  --pico-form-element-border-color: var(--field-line);
+  --pico-form-element-color: var(--ink);
+  --pico-form-element-placeholder-color: var(--field-placeholder);
+  --pico-form-element-active-background-color: var(--field-bg);
+  --pico-form-element-active-border-color: var(--accent);
+  --pico-form-element-focus-color: var(--focus-ring);
+}
+
+/* ---- Base canvas -------------------------------------------------------- */
+html {
+  /* The header band reaches 50vw either side, which includes the width of
+     a classic scrollbar; clipping stops that adding a sideways scroll. */
+  overflow-x: clip;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, var(--page-glow) 0%, var(--page-bg) 60%);
+  min-height: 100%;
+}
+
+body { position: relative; }
+
+/* Ambient coffee glyphs — fixed, faint, behind everything. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--pattern-img);
+  background-repeat: repeat;
+  background-size: 260px 260px;
+  opacity: var(--pattern-opacity);
+  pointer-events: none;
+}
+
+/* Heading character — Baloo's rounded warmth for section headings. */
+h2, h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+h1 {
+  font-family: var(--font-hero);
+  font-size: clamp(1.9rem, 5.5vw, 2.5rem);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.005em;
+  line-height: 1.18;
+  margin-bottom: 0.5rem;
+}
+h2 {
+  font-size: clamp(1.5rem, 3.5vw, 1.85rem);
+  margin-bottom: 0.4rem;
+}
+h3 { font-size: 1.3rem; }
+
+/* One page width and one set of side margins on every page (landing, order,
+   statistics), so the header never shifts between them. From 576px Pico drops
+   the container's own padding, so the cap always leaves a 1.25rem margin;
+   below that, Pico's padding applies. Narrow content (the landing card) is
+   held narrower inside this width rather than by a page width of its own. */
+@media (min-width: 576px) {
+  main.container { max-width: min(60rem, calc(100% - 2.5rem)); }
+}
+.onboard-card { max-width: 46rem; margin-inline: auto; }
+
+/* ---- Buttons: make hover states unmistakable ----------------------------- */
+button, [role="button"] {
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, box-shadow 0.15s ease;
+}
+/* Outline buttons (Edit / Remove / Change name / Log out / Clear order):
+   Pico only nudges the text colour on hover, which is easy to miss — fill
+   them with a warm tint and strengthen the border as well. */
+button.outline:hover,
+button.outline:focus-visible {
+  background: rgba(192, 133, 82, 0.16);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.header-action.danger:hover,
+.header-action.danger:focus-visible {
+  background: var(--danger-tint);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* ---- Top bar ------------------------------------------------------------ */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 1.2rem 0 0.4rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+}
+.brand-mark {
+  flex: 0 0 auto;
+  width: 2.9rem;
+  height: 2.9rem;
+  display: block;
+}
+.brand-title {
+  margin: 0;
+  font-family: var(--font-hero);
+  font-size: 1.7rem;
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.1;
+  letter-spacing: 0.005em;
+  color: var(--ink-strong);
+}
+.brand-at {
+  color: var(--accent);
+  margin: 0 0.03em;
+}
+.brand-domain {
+  color: var(--heading);
+}
+.brand-tagline {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.95rem;
+  color: var(--ink-muted);
+}
+
+/* Theme toggle — cycles system → light → dark; the pre-paint script stamps
+   data-theme-pref on <html>, which picks the visible label. */
+.theme-toggle {
+  flex: 0 0 auto;
+  margin-left: auto;
+  width: auto;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+  background: transparent;
+  border: 1px solid var(--soft-line);
+  color: var(--ink-muted);
+}
+.theme-opt { display: none; align-items: center; gap: 0.3em; }
+.theme-opt svg {
+  width: 0.95em;
+  height: 0.95em;
+  fill: currentColor;
+  vertical-align: -0.12em;
+}
+html[data-theme-pref="light"] .theme-opt-light { display: inline-flex; }
+html[data-theme-pref="dark"] .theme-opt-dark { display: inline-flex; }
+html[data-theme-pref="system"] .theme-opt-system,
+html:not([data-theme-pref]) .theme-opt-system { display: inline-flex; }
+
+/* ---- Cards & spacing ---------------------------------------------------- */
+article { margin-block: 1.1rem; }
+article > header { margin-bottom: 0.6rem; }
+article > header :is(h1, h2, h3) { margin-bottom: 0; }
+#order-section > .order-main > article:first-child { margin-top: 0; }
+/* Empty-state lines ("Your order is empty.") otherwise sit cramped under the
+   header band with a void below — balance the space above and below. */
+article > header + p:last-child {
+  margin-top: 0.9rem;
+  margin-bottom: 0.35rem;
+}
+
+/* ---- Selectable pill rows (temp / size / length) ----------------------- */
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+.pill-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--pico-form-element-border-color);
+  border-radius: 2rem;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+.pill-row label:hover { border-color: var(--accent); background: rgba(192, 133, 82, 0.1); }
+.pill-row input { margin: 0; }
+.pill-row label:has(input:checked) {
+  border-color: var(--accent);
+  background: rgba(192, 133, 82, 0.18);
+  color: var(--ink);
+}
+
+/* ---- Lists: order / roster / onboard ------------------------------------ */
+.order-list, .roster-list, .onboard-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.order-list li, .roster-list li, .onboard-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--pico-card-border-color);
+  border-radius: var(--pico-border-radius);
+  background: var(--row-tint);
+}
+.order-list li strong, .roster-list li strong, .onboard-list li strong {
+  color: var(--ink-strong);
+}
+/* Name + drink text shrinks/wraps; the action buttons never shrink. */
+.who {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.row-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: flex;
+  gap: 0.4rem;
+}
+.row-action {
+  width: auto;
+  margin: 0;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.85rem;
+}
+/* "one-off" inline tag on ephemeral order rows. */
+.tag {
+  display: inline-block;
+  margin-left: 0.15rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 1rem;
+  background: rgba(192, 133, 82, 0.22);
+  color: var(--ink-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+/* Roster/onboard search input sits a touch above its list. */
+.scroll-shadow { margin-top: 0.6rem; }
+
+/* Roster activity split: the expander row centres its button; revealed
+   inactive rows read slightly quieter than active ones. */
+.roster-expand { justify-content: center; border-style: dashed; background: none; }
+.roster-expand .row-action { margin-inline: auto; }
+.inactive-row .who { opacity: 0.75; }
+
+/* ---- Till summary ------------------------------------------------------- */
+#order-section textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--till-bg);
+  border-color: var(--field-line);
+  color: var(--ink);
+  resize: vertical;
+  /* Tall enough for every line, however the narrow screen wraps them: the
+     summary is read off at the café. The template sizes it by script where
+     field-sizing is not supported. */
+  field-sizing: content;
+  overflow: hidden;
+}
+
+/* ---- New-person slot ---------------------------------------------------- */
+
+/* ---- Dashboard header (greeting + log out) ------------------------------ */
+.dash-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+  flex-wrap: wrap;
+}
+.dash-header h1 { margin: 0; }
+.logout,
+.header-action {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.85rem;
+}
+.header-action.danger {
+  --pico-color: var(--danger);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* Inline name-edit form swapped into the dashboard header. */
+.name-edit {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.name-edit fieldset[role="group"] { margin-bottom: 0; }
+
+/* Confirmation modal (Pico <dialog>). */
+dialog article { max-width: 26rem; }
+dialog article footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+dialog article footer button {
+  width: auto;
+  margin: 0;
+}
+.danger-solid {
+  --pico-background-color: var(--danger);
+  --pico-border-color: var(--danger);
+  --pico-color: var(--danger-ink);
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--danger-ink);
+}
+.danger-solid:hover {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+  color: var(--danger-ink);
+}
+
+/* Long rosters/name lists stay contained and scroll in place. Scrolling
+   chains to the page at the list's edges (no overscroll-behavior) so
+   hovering the list never traps the page scroll. */
+.onboard-list, .roster-list {
+  max-height: 21rem;
+  /* Where the browser shrinks the layout viewport for the on-screen keyboard
+     (Android, via the viewport meta's interactive-widget hint) dvh tracks it,
+     so the list never runs under the keys even before coffee.js sizes it. */
+  max-height: min(21rem, 60dvh);
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  margin-block: 0;
+  /* macOS/iOS overlay scrollbars are invisible until touched; keep a thin
+     visible one so a capped list doesn't just look cut off. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
+}
+
+/* Scroll-edge fades: gradients appear only while content actually continues
+   past that edge (Alpine toggles the classes on scroll/filter). */
+.scroll-shadow {
+  position: relative;
+  margin-bottom: var(--pico-spacing, 1rem);
+}
+.scroll-shadow::before,
+.scroll-shadow::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2.25rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 1;
+}
+.scroll-shadow::before {
+  top: 0;
+  background: linear-gradient(to bottom, var(--edge-fade), transparent);
+}
+.scroll-shadow::after {
+  bottom: 0;
+  background: linear-gradient(to top, var(--edge-fade), transparent);
+}
+.scroll-shadow.fade-top::before { opacity: 1; }
+.scroll-shadow.fade-bottom::after { opacity: 1; }
+
+/* Explicit affordance: fades alone read as "text cut off", and overlay
+   scrollbars (macOS Firefox/Safari) are invisible until touched. The pill
+   only shows while content continues below, and clicking it scrolls. */
+.scroll-more {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: auto;
+  margin: 0;
+  padding: 0.15rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--pill-line);
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, background-color 0.15s ease;
+}
+.scroll-shadow.fade-bottom .scroll-more {
+  opacity: 1;
+  pointer-events: auto;
+}
+.scroll-more:hover {
+  background: var(--pill-hover-bg);
+  border-color: var(--pill-hover-bg);
+  color: var(--pill-hover-ink);
+}
+
+/* ---- Misc --------------------------------------------------------------- */
+.muted { color: var(--ink-muted); }
+/* Footnote under the drink fields (consent note): hug the field above,
+   tighten the line gap, keep a full space before the action buttons. */
+.consent-note { margin: -0.4rem 0 1rem; }
+.consent-note small { line-height: 1.4; display: inline-block; }
+.form-error { color: var(--danger); margin: 0.2rem 0 0.4rem; }
+[role="alert"].form-error { font-weight: 500; }
+
+/* A single tick box laid out like the other drink options. */
+.check-label { display: flex; align-items: center; gap: 0.5rem; }
+.check-label input { margin: 0; }
+
+/* Buttons that submit a whole form (Save / Save & add) stay roomy; the
+   paired Cancel sits beside it via Pico's .grid. */
+form .grid button { width: 100%; }
+
+/* Slightly tighter form field rhythm inside cards. */
+article form > label,
+article form > fieldset { margin-bottom: 0.85rem; }
+article form > fieldset { border: 0; padding: 0; }
+article form legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+  color: var(--ink-strong);
+}
+
+/* ---- Mobile ------------------------------------------------------------- */
+@media (max-width: 480px) {
+  main.container { padding-inline: 16px; } /* the phone gutter */
+  .brand-title { font-size: 1.35rem; }
+  /* The drink text wraps beside the action button rather than dropping the
+     button to its own line, which doubled the height of most rows. */
+  .order-list li, .roster-list li, .onboard-list li { padding: 0.6rem 0.75rem; }
+}
+
+/* ---- Statistics page ---------------------------------------------------- *
+   One bean is one colleague's usual. Beans and bars wear the caramel accent;
+   the viewer's own bean and the chart markers wear the strong ink, the one
+   emphasis on the page. All chart text is HTML (see _stats_macros.html), so
+   it stays legible however narrow the chart is drawn. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.stats-head { padding-top: 0.6rem; }
+.stats-head h1 { margin: 0.15rem 0 0.9rem; }
+.back-link {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+.back-link::before { content: "‹ "; }
+.back-link:hover { color: var(--link-hover); text-decoration: underline; }
+.join-back { margin: 0 0 0.6rem; }
+
+.stats-filter fieldset { margin: 0; border: 0; padding: 0; }
+.stats-filter legend {
+  padding: 0;
+  margin-bottom: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+.stats-filter .pill-row label { font-size: 0.9rem; padding: 0.3rem 0.8rem; }
+.filter-note { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--ink-muted); }
+.stats-body.htmx-request,
+#stats.htmx-swapping { opacity: 0.55; transition: opacity 0.15s ease; }
+.stats-head:has(.htmx-request) + .stats-body { opacity: 0.55; }
+
+.panel-intro, .facet-basis { color: var(--ink-muted); margin-bottom: 0.9rem; }
+.panel-lead { font-family: var(--font-display); font-size: 1.2rem; margin-bottom: 1rem; }
+.chart-note {
+  margin: 0.8rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.stats-body h3 { font-size: 1.1rem; margin: 1.6rem 0 0.6rem; }
+
+/* Fact grid: the same cells in the same order every time; a missing fact
+   shows as a dash rather than disappearing. */
+.fact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 40%), 1fr));
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.fact {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+  column-gap: 0.55rem;
+  align-items: start;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--pico-card-border-color);
+  border-radius: var(--pico-border-radius);
+  background: var(--row-tint);
+}
+.fact-icon {
+  grid-row: span 2;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-top: 0.1rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fact-label { font-size: 0.8rem; color: var(--ink-muted); }
+.fact-value { font-weight: 600; color: var(--ink-strong); line-height: 1.3; }
+
+/* Tabs above the menu board; they wrap to a second row on a phone. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 1.1rem 0 0.8rem;
+}
+.tab {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.88rem;
+  border-radius: 2rem;
+  border: 1px solid var(--soft-line);
+  background: transparent;
+  color: var(--ink-muted);
+}
+.tab:hover { border-color: var(--accent); color: var(--ink); background: rgba(192, 133, 82, 0.1); }
+.tab[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Menu board: label, share bar with its 95% interval, share. */
+.share-list { list-style: none; margin: 0; padding: 0; }
+.share-row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 9rem) 1fr 2.8rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.32rem 0.4rem;
+  margin: 0 -0.4rem;
+  border-radius: 0.4rem;
+  list-style: none;
+}
+.share-row.is-hot { background: var(--row-tint); }
+.share-label { color: var(--ink-strong); }
+.share-track {
+  position: relative;
+  height: 0.85rem;
+  border-radius: 4px;
+  background: var(--row-tint);
+}
+.share-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.share-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-strong); }
+.share-row.is-zero .share-label,
+.share-row.is-zero .share-value { color: var(--ink-muted); opacity: 0.8; }
+
+.table-view { margin: 0.7rem 0 0; }
+.table-view summary { font-size: 0.86rem; color: var(--link); }
+.table-view table { margin: 0.5rem 0 0; font-size: 0.88rem; }
+.table-view th, .table-view td { background: transparent; padding: 0.3rem 0.5rem; }
+
+/* How unusual a drink is: controls beside the result where there is room. */
+.unusual-layout { display: grid; gap: 1.2rem; }
+@media (min-width: 720px) {
+  .unusual-layout { grid-template-columns: 14.5rem 1fr; align-items: start; }
+}
+.unusual-controls label,
+.unusual-controls fieldset { margin-bottom: 0.6rem; font-size: 0.92rem; }
+.unusual-controls fieldset { border: 0; padding: 0; }
+.unusual-controls legend { padding: 0; margin-bottom: 0.25rem; font-weight: 600; color: var(--ink-strong); }
+.unusual-controls select { margin-bottom: 0; padding-block: 0.45rem; }
+.unusual-controls .pill-row label { padding: 0.25rem 0.7rem; }
+.unusual-result.htmx-swapping, .unusual-controls.htmx-request + .unusual-result { opacity: 0.6; }
+.unusual-line {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.45rem;
+  line-height: 1.2;
+  color: var(--ink-strong);
+  margin-bottom: 0.3rem;
+}
+.unusual-verdict { margin-bottom: 0.35rem; }
+.unusual-reason { font-size: 0.9rem; color: var(--ink-muted); margin-bottom: 1rem; }
+.unusual-verdict strong { font-size: 1.15em; color: var(--ink-strong); }
+/* On a phone the controls pair up two to a row, so the result stays close
+   to the option being changed. */
+@media (max-width: 719px) {
+  .unusual-line { font-size: 1.2rem; }
+  .unusual-reason { margin-bottom: 0.6rem; }
+  .unusual-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 0.75rem;
+  }
+  .unusual-controls > label:first-of-type { grid-column: 1 / -1; }
+  .unusual-controls > fieldset { grid-column: 1 / -1; }
+}
+
+/* Charts: marks in SVG, text in HTML around it. */
+.chart { position: relative; }
+.bean-chart, .bar-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.bean { fill: var(--accent); transition: fill 0.12s ease; }
+.bean.is-hot { fill: var(--accent-hover-bg); }
+.bean-mine, .bean-mine.is-hot { fill: var(--ink-strong); }
+/* In the SVG strip the viewer's bean is ringed as well, matching the
+   caffeine rows, so "the ringed bean is yours" holds on both charts. */
+.bean-chart .bean-mine { stroke: var(--ink-strong); stroke-width: 2.5; paint-order: stroke; }
+.baseline { stroke: var(--soft-line); stroke-width: 1; }
+.marker { stroke: var(--ink-strong); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.bar { fill: var(--accent); }
+.bar.is-hot { fill: var(--accent-hover-bg); }
+.time-band { fill: var(--accent); opacity: 0.24; }
+
+.chart-ticks { position: relative; height: 1.3rem; margin-top: 0.2rem; }
+.chart-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.chart-ticks span:first-child { transform: none; }
+.chart-ticks span:last-child:not(:first-child) { transform: translateX(-100%); }
+.chart-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+.chart-marker-label {
+  position: relative;
+  width: max-content;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-strong);
+  transform: translateX(-50%);
+  margin-bottom: 0.1rem;
+}
+.chart-marker-label[data-edge="start"] { transform: translateX(-0.6rem); }
+.chart-marker-label[data-edge="end"] { transform: translateX(calc(-100% + 0.6rem)); }
+
+
+.stats-wait { margin-bottom: 0.2rem; }
+
+/* Day of the week: HTML columns, so the count and the day stay legible. */
+.day-chart {
+  display: grid;
+  gap: 0.5rem;
+  height: 9rem;
+  align-items: end;
+}
+.day-col {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  text-align: center;
+}
+.day-count { font-size: 0.85rem; font-weight: 600; color: var(--ink-strong); font-variant-numeric: tabular-nums; }
+.day-bar {
+  align-self: end;
+  justify-self: center;
+  width: min(3.2rem, 70%);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+}
+.day-col.is-hot .day-bar { background: var(--accent-hover-bg); }
+.day-name {
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--soft-line);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+/* Options that go together: one plain sentence per finding. */
+.finding-list { margin: 0; padding-left: 1.1rem; }
+.finding-list li { margin-bottom: 0.4rem; }
+.fact-grid-4 { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+
+/* Caffeine: a row of beans per band, one bean per colleague. HTML beans
+   wrap on a narrow screen instead of shrinking. */
+.bean-rows { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; gap: 0.45rem; }
+.bean-row {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  list-style: none;
+}
+.bean-row-label { font-size: 0.88rem; color: var(--ink-strong); }
+.bean-row.is-empty .bean-row-label { color: var(--ink-muted); }
+.bean-row-beans {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  min-height: 1.4rem;
+  padding: 0.2rem 0;
+  border-left: 1px solid var(--soft-line);
+  padding-left: 0.5rem;
+}
+.bean-row-beans svg.bean { width: 1.15rem; height: auto; }
+/* The viewer's own bean is ringed as well as inked, so "the ringed bean"
+   describes it in either theme. */
+.bean-row-beans svg.bean-mine {
+  outline: 2px solid var(--ink-strong);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.bean-row-count {
+  margin-left: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  .bean-row { grid-template-columns: 6.6rem 1fr; gap: 0.5rem; }
+  .fact-grid, .fact-grid-4 { grid-template-columns: 1fr; }
+}
+
+/* The one shared tooltip (static/stats.js). Value-first, plain text. */
+.chart-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  max-width: 16rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.5rem;
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  pointer-events: none;
+  box-shadow: var(--card-shadow);
+}
+
+/* The statistics link under the order summary: present, not prominent. */
+.stats-note { margin: 0.75rem 0 0; font-size: 0.8rem; color: var(--ink-muted); }
+.stats-note a { color: var(--ink-muted); }
+.stats-note a:hover { color: var(--link-hover); }
+
+@media (max-width: 480px) {
+  .share-row { grid-template-columns: 6.2rem 1fr 2.6rem; gap: 0.5rem; font-size: 0.92rem; }
+}
+
+/* ---- Statistics: the method panels --------------------------------------- *
+   A second, cool hue for "fewer than expected", so a residual reads by
+   direction: caramel above what independence predicts, slate blue below. */
+:root:not([data-theme="dark"]) { --cool: #4f7491; }
+:root[data-theme="dark"] { --cool: #86a9c4; }
+
+.part-head { margin: 2.6rem 0 1rem; }
+.part-head:first-child { margin-top: 0.4rem; }
+.part-title {
+  font-family: var(--font-hero);
+  font-synthesis: none;
+  font-weight: 400;
+  font-size: 1.7rem;
+  margin: 0 0 0.3rem;
+  color: var(--heading);
+}
+.part-head p { color: var(--ink-muted); max-width: 42rem; margin: 0; }
+
+/* Working folds: the calculation behind a panel, in plain prose. */
+.working p { font-size: 0.9rem; margin: 0.6rem 0 0; max-width: 44rem; }
+.working-sum {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.4rem;
+  background: var(--row-tint);
+}
+
+/* Contingency table, shaded by Pearson residual. */
+.xtab-wrap { overflow-x: auto; margin-top: 1.1rem; }
+.xtab, .baseline-table { width: 100%; font-variant-numeric: tabular-nums; margin: 0; }
+.xtab th, .xtab td { text-align: center; padding: 0.45rem 0.5rem; background: transparent; }
+.xtab thead th { font-size: 0.82rem; color: var(--ink-muted); font-weight: 600; }
+.xtab tbody th { text-align: left; font-weight: 600; }
+.xtab-corner { text-align: left !important; }
+.xtab-total, .xtab tr.xtab-total td, .xtab tr.xtab-total th { color: var(--ink-muted); font-size: 0.88rem; }
+.xcell { position: relative; border-radius: 0.4rem; }
+.xcell::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 0.4rem;
+  opacity: calc(0.12 + var(--s) * 0.55);
+  z-index: 0;
+}
+.xcell-above::before { background: var(--accent); }
+.xcell-below::before { background: var(--cool); }
+.xcell-even::before { background: var(--soft-line); opacity: 0.25; }
+.xcell > span { position: relative; z-index: 1; display: block; }
+.xcell-o { font-size: 1.25rem; font-weight: 700; color: var(--ink-strong); line-height: 1.2; }
+.xcell-e { font-size: 0.74rem; color: var(--ink); }
+
+/* Permutation histogram with the textbook density over it. */
+.hist-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.bar-extreme { fill: var(--ink-strong); opacity: 0.85; }
+.density { fill: none; stroke: var(--cool); stroke-width: 2; }
+.expected { stroke: var(--ink-strong); stroke-width: 1.2; stroke-dasharray: 5 4; }
+
+/* The unusual-drink working. */
+.unusual-score { margin: 1.1rem 0 0.4rem; }
+.working-table { width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; margin: 0; }
+.working-table caption { text-align: left; font-size: 0.82rem; color: var(--ink-muted); padding-bottom: 0.3rem; }
+.working-table th, .working-table td { background: transparent; padding: 0.32rem 0.45rem; }
+.working-table thead th { font-size: 0.78rem; color: var(--ink-muted); }
+.working-table .num { text-align: right; white-space: nowrap; }
+.working-table tr.is-na td, .working-table tr.is-na th { color: var(--ink-muted); opacity: 0.7; }
+.working-table tr.is-rarest th, .working-table tr.is-rarest td { background: var(--row-tint); font-weight: 600; }
+.working-table tfoot th, .working-table tfoot td { font-weight: 700; border-top: 1px solid var(--soft-line); }
+.bits-bar {
+  display: inline-block;
+  width: calc(var(--w) * 0.5);
+  max-width: 3rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 0.25rem;
+  background: var(--accent);
+  vertical-align: middle;
+}
+
+/* Caffeine simulation: a strip of simulated rounds with its 95% range. */
+.sim-chart { margin-top: 0.9rem; }
+.sim-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 12rem) 1fr;
+  gap: 0.8rem;
+  align-items: center;
+  margin-bottom: 0.7rem;
+}
+.sim-label { font-size: 0.88rem; color: var(--ink-strong); }
+.sim-track { position: relative; height: 2.4rem; }
+.sim-strip {
+  position: absolute;
+  bottom: 50%;
+  width: 1.4%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  opacity: 0.45;
+  border-radius: 1px 1px 0 0;
+}
+.sim-whisker {
+  position: absolute;
+  top: 50%;
+  height: 0;
+  border-top: 2px solid var(--ink-strong);
+}
+.sim-whisker::before, .sim-whisker::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  height: 10px;
+  border-left: 2px solid var(--ink-strong);
+}
+.sim-whisker::before { left: 0; }
+.sim-whisker::after { right: 0; }
+.sim-dot {
+  position: absolute;
+  top: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--ink-strong);
+  border: 2px solid var(--card-bg);
+}
+.sim-ticks { margin-left: calc(min(12rem, 35%) + 0.8rem); }
+@media (max-width: 560px) {
+  .sim-row { grid-template-columns: 1fr; gap: 0.2rem; }
+  .sim-ticks { margin-left: 0; }
+}
+
+/* Randomisation: a trial-style Table 1. */
+.baseline-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.baseline-head h3 { margin: 0.4rem 0 0; }
+.allocate-btn { width: auto; margin: 0; padding: 0.35rem 0.9rem; font-size: 0.88rem; }
+.baseline-table { font-size: 0.88rem; }
+.baseline-table th, .baseline-table td { background: transparent; padding: 0.3rem 0.5rem; }
+.baseline-table thead th { font-size: 0.8rem; color: var(--ink-muted); }
+.baseline-table tbody + tbody { border-top: 1px solid var(--soft-line); }
+.baseline-level th { padding-left: 1.4rem !important; font-weight: 400; }
+.baseline-var th { font-weight: 600; }
+.baseline-table .num { text-align: right; }
+.p-low { font-weight: 700; color: var(--danger); }
+
+/* The way in from the order page. */
+
+/* ---- Statistics: the round panels ---------------------------------------- */
+.midday { stroke: var(--soft-line); stroke-width: 1; stroke-dasharray: 2 4; }
+.round-dot { fill: var(--accent); fill-opacity: 0.6; stroke: var(--card-bg); stroke-width: 1; }
+.error-bar, .error-cap { stroke: var(--ink-strong); stroke-width: 1.6; }
+.chart-ticks.centred span,
+.chart-ticks.centred span:first-child,
+.chart-ticks.centred span:last-child:not(:first-child) { transform: translateX(-50%); }
+.chart-ticks.at-risk span { color: var(--ink-muted); font-size: 0.72rem; }
+
+.ci-chart { margin-top: 0.6rem; }
+.ci-row { display: grid; grid-template-columns: minmax(7rem, 12rem) 1fr; gap: 0.8rem; align-items: center; margin-bottom: 0.4rem; }
+.ci-label { font-size: 0.86rem; color: var(--ink-strong); }
+.ci-track { position: relative; height: 1.8rem; }
+.ci-zero { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--soft-line); }
+@media (max-width: 560px) { .ci-row { grid-template-columns: 1fr; gap: 0.1rem; } }
+
+.bayes-control { display: grid; gap: 0.3rem; font-size: 0.88rem; margin: 0.4rem 0 0.6rem; }
+.bayes-control input[type="range"] { margin: 0; }
+.prior-curve { fill: none; stroke: var(--ink-muted); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.post-curve { fill: none; stroke: var(--accent); stroke-width: 2.4; }
+.bayes-result { margin: 0.4rem 0 0; font-size: 0.92rem; }
+
+.square-chart {
+  display: grid;
+  grid-template-columns: minmax(9rem, 13rem) 1fr;
+  gap: 1.1rem;
+  align-items: center;
+  margin-top: 0.6rem;
+}
+.square-chart svg { width: 100%; height: auto; overflow: visible; }
+.square-chart p { margin: 0; font-size: 0.9rem; }
+.square-frame { fill: var(--row-tint); stroke: var(--soft-line); }
+.diagonal { stroke: var(--ink-muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.roc-curve, .lorenz-curve { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; }
+.fit-line { stroke: var(--ink-strong); stroke-width: 1.6; }
+@media (max-width: 560px) { .square-chart { grid-template-columns: 1fr; } .square-chart svg { max-width: 14rem; } }
+
+.km-band { fill: var(--accent); fill-opacity: 0.18; stroke: none; }
+.km-curve { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+.censor { stroke: var(--ink-strong); stroke-width: 1.2; }
+.half-line { stroke: var(--soft-line); stroke-dasharray: 4 4; }
+
+.mix-row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 11rem) 1fr 2.8rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+}
+.mix-bars { display: grid; gap: 0.25rem; }
+.mix-census { background: var(--cool) !important; }
+.mix-values { font-size: 0.8rem; line-height: 1.35; text-align: right; font-variant-numeric: tabular-nums; }
+
+.poisson-mark { stroke: var(--ink-strong); stroke-width: 2.4; }
+.cusum-hi { fill: none; stroke: var(--accent); stroke-width: 2; }
+.cusum-lo { fill: none; stroke: var(--cool); stroke-width: 2; }
+
+/* Contents bar, sticky at the top of the page while reading. */
+.stats-nav {
+  position: sticky;
+  top: var(--brand-h, 0px);
+  z-index: 5;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.35rem 0.7rem;
+  margin: 0.4rem 0 1rem;
+  padding: 0.55rem 0;
+  background: color-mix(in srgb, var(--page-bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--soft-line);
+}
+.nav-group {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+.nav-group::-webkit-scrollbar { display: none; }
+/* The part's label stays at the left of its row while the links scroll
+   sideways beneath it, so it is never left scrolled out of sight. */
+.nav-part {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  padding-right: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  background: linear-gradient(to right, var(--page-bg) calc(100% - 0.5rem), transparent);
+}
+.nav-chip {
+  flex: none;
+  padding: 0.18rem 0.65rem;
+  font-size: 0.8rem;
+  border-radius: 2rem;
+  border: 1px solid var(--soft-line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.nav-chip:hover { border-color: var(--accent); color: var(--ink-strong); }
+.nav-chip.is-current { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.stats-body article { scroll-margin-top: calc(var(--brand-h, 0px) + 6rem); }
+@media (prefers-reduced-motion: no-preference) { html:has(.stats-nav) { scroll-behavior: smooth; } }
+
+/* Inline chart legends and axis titles. */
+.chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; margin: 0.5rem 0 0; font-size: 0.8rem; color: var(--ink-muted); }
+.key { display: inline-block; width: 1.4rem; height: 0; margin-right: 0.35rem; vertical-align: middle; border-top: 2.5px solid var(--accent); }
+.key-prior { border-top: 2px dashed var(--ink-muted); }
+.key-post, .key-accent { border-top-color: var(--accent); }
+.key-cool { border-top-color: var(--cool); }
+.axis-title { margin: 0.1rem 0 0; font-size: 0.75rem; color: var(--ink-muted); }
+.ci-label small { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+/* ===========================================================================
+   Statistics as an infographic.
+   Five categorical colours, validated for colour-vision deficiency in both
+   themes (dataviz validator); each section wears one as --sc. Text and
+   figure sit side by side on a wide screen and swap sides down the page.
+   =========================================================================== */
+:root:not([data-theme="dark"]) {
+  --c1: #d9692b; --c2: #2a78d6; --c3: #1baf7a; --c4: #eda100; --c5: #e87ba4; --c0: #b9ab9c;
+  --c-ink: #ffffff; --c4-ink: #2b1d0e;
+}
+:root[data-theme="dark"] {
+  --c1: #d95926; --c2: #3987e5; --c3: #199e70; --c4: #c98500; --c5: #d55181; --c0: #6b5b4b;
+  --c-ink: #ffffff; --c4-ink: #1a1208;
+}
+
+
+
+.part-head { margin: 3.2rem 0 1.4rem; text-align: left; }
+.part-title { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+
+.story {
+  --sc: var(--c1);
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(1.2rem, 3vw, 2.8rem);
+  align-items: start;
+  margin: 0 0 1.4rem;
+  padding: clamp(1.1rem, 2.6vw, 2.1rem);
+  border-radius: 1.1rem;
+  background: var(--card-bg);
+  border: 1px solid var(--card-line);
+  border-top: 5px solid var(--sc);
+  box-shadow: var(--card-shadow);
+  scroll-margin-top: calc(var(--brand-h, 0px) + 6rem);
+}
+.story:nth-of-type(even) > .story-text { order: 2; }
+.story-text > :last-child, .story-figure > :last-child { margin-bottom: 0; }
+.story-title {
+  font-size: 1.35rem;
+  margin: 0 0 0.7rem;
+  color: var(--heading);
+}
+.story .headline {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 1.9vw, 1.4rem);
+  line-height: 1.35;
+  margin: 0 0 1rem;
+  color: var(--ink-strong);
+}
+.story .headline .num {
+  display: inline-block;
+  font-size: 1.55em;
+  line-height: 1.05;
+  font-weight: 700;
+  color: var(--sc);
+  filter: saturate(1.05);
+}
+.story-figure { min-width: 0; }
+.fact-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; margin: 0 0 1rem; }
+.fact-row .fact { border-left: 3px solid var(--sc); }
+.fact-row .fact-icon { stroke: var(--sc); }
+.story .tab[aria-selected="true"] { background: var(--sc); border-color: var(--sc); color: var(--c-ink); }
+.story .bar { fill: var(--sc); }
+.story .bar-extreme { fill: var(--ink-strong); }
+.story .round-dot { fill: var(--sc); }
+.story .km-curve, .story .lorenz-curve, .story .post-curve { stroke: var(--sc); }
+.story .km-band { fill: var(--sc); }
+.story .share-bar { background: var(--sc); }
+.story .bits-bar { background: var(--sc); }
+.story .working-table tr.is-rarest th, .story .working-table tr.is-rarest td { background: color-mix(in srgb, var(--sc) 14%, transparent); }
+.key-section { border-top-color: var(--sc); }
+.allocate-btn { background: var(--sc); border-color: var(--sc); color: var(--c-ink); }
+.allocate-btn:hover { filter: brightness(1.08); }
+.tally { margin: 0.8rem 0; padding: 0.55rem 0.8rem; border-radius: 0.6rem; background: var(--row-tint); font-size: 0.9rem; }
+.tally.is-hit { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+@media (max-width: 860px) {
+  .story { grid-template-columns: minmax(0, 1fr); }
+  .story:nth-of-type(even) > .story-text { order: 0; }
+}
+
+/* The department fingerprint: one 100% bar per option. */
+.print-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.print-row { list-style: none; display: grid; grid-template-columns: 6.4rem 1fr; gap: 0.7rem; align-items: center; }
+.print-label { font-size: 0.85rem; color: var(--ink-muted); text-align: right; }
+.print-bar { position: relative; height: 2.1rem; border-radius: 0.55rem; overflow: hidden; background: var(--row-tint); }
+.print-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  border-right: 2px solid var(--card-bg);
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: default;
+}
+.print-seg.c1 { background: var(--c1); color: var(--c-ink); }
+.print-seg.c2 { background: var(--c2); color: var(--c-ink); }
+.print-seg.c3 { background: var(--c3); color: var(--c-ink); }
+.print-seg.c4 { background: var(--c4); color: var(--c4-ink); }
+.print-seg.c5 { background: var(--c5); color: var(--c-ink); }
+.print-seg.c0 { background: var(--c0); color: var(--c-ink); }
+.print-seg.is-mine { box-shadow: inset 0 0 0 3px var(--ink-strong); }
+.print-seg.is-hot { filter: brightness(1.1); }
+.print-text { font-size: 0.78rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) { .print-row { grid-template-columns: 1fr; gap: 0.2rem; } .print-label { text-align: left; } }
+.numbers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.4rem 1rem; }
+.numbers-grid .num { text-align: right; }
+
+/* The 24-hour dial. */
+.dial-wrap { position: relative; width: min(100%, 22rem); margin: 0 auto 1rem; aspect-ratio: 1; }
+.dial { width: 100%; height: 100%; overflow: visible; }
+.dial-face { fill: var(--row-tint); stroke: var(--soft-line); }
+.dial-ring { fill: var(--card-bg); stroke: var(--soft-line); }
+.dial-wedge { fill: var(--sc); }
+.dial-wedge.is-hot { fill: var(--ink-strong); }
+.dial-arc { fill: none; stroke: var(--ink-strong); stroke-width: 5; stroke-linecap: round; }
+.dial-label { position: absolute; transform: translate(-50%, -50%); font-size: 0.7rem; color: var(--ink-muted); white-space: nowrap; }
+.dial-centre {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: grid; justify-items: center; line-height: 1;
+  font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; color: var(--sc);
+}
+.dial-centre small { font-family: inherit; font-weight: 400; font-size: 0.7rem; color: var(--ink-muted); margin-top: 0.2rem; }
+
+/* Waiting for rounds: one card, a meter per section. */
+.waiting-card {
+  margin: 0 0 1.4rem;
+  padding: clamp(1.1rem, 2.6vw, 2rem);
+  border-radius: 1.1rem;
+  border: 1px dashed var(--soft-line);
+  background: var(--card-bg);
+}
+.waiting-card > p { color: var(--ink-muted); max-width: 46rem; }
+.wait-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem 1.6rem; margin-top: 1rem; }
+.wait-row h3 { font-size: 1rem; margin: 0 0 0.3rem; }
+.wait-row p { font-size: 0.86rem; margin: 0 0 0.5rem; }
+.wait-row:nth-child(1) { --sc: var(--c2); }
+.wait-row:nth-child(2) { --sc: var(--c4); }
+.wait-row:nth-child(3) { --sc: var(--c3); }
+.wait-row:nth-child(4) { --sc: var(--c5); }
+.wait-row:nth-child(5) { --sc: var(--c1); }
+.meter { height: 0.55rem; border-radius: 1rem; background: var(--row-tint); overflow: hidden; }
+.meter-fill { display: block; height: 100%; border-radius: inherit; background: var(--sc); }
+.wait-row .meter-label { font-size: 0.78rem; color: var(--ink-muted); margin: 0.3rem 0 0; }
+
+.swatch { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 0.2rem; margin-right: 0.3rem; vertical-align: -0.12rem; }
+.swatch-above { background: var(--accent); }
+.swatch-below { background: var(--cool); }
+.bayes { margin: 1rem 0; padding: 0.9rem 1rem; border-radius: 0.8rem; background: var(--row-tint); }
+.bayes h3 { margin-top: 0; font-size: 1rem; }
+.bayes-chart { margin-top: 0.4rem; }
+
+/* ---- Motion: one entrance per section, the first time it scrolls into
+   view. Bars grow from the baseline, segments and intervals from the left,
+   wedges and dots pop, lines draw. Nothing moves for reduced motion. ---- */
+@media (prefers-reduced-motion: no-preference) {
+  html.motion .story { opacity: 0; transform: translateY(14px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  html.motion .story.in-view { opacity: 1; transform: none; }
+
+  html.motion .story .grow { transform: scaleY(0); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.15s + var(--i, 0) * 30ms); }
+  html.motion .story.in-view .grow { transform: scaleY(1); }
+  html.motion .story .print-seg, .story .grow-x { transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.2s + var(--i, 0) * 90ms); }
+  html.motion .story.in-view .print-seg, .story.in-view .grow-x { transform: scaleX(1); }
+  html.motion .story .pop { transform: scale(0); transform-box: fill-box; transform-origin: center; transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) calc(0.2s + var(--i, 0) * 18ms); }
+  html.motion .story .dial-wedge.pop { transform-box: view-box; transform-origin: 120px 120px; }
+  html.motion .story.in-view .pop { transform: scale(1); }
+  html.motion .story .draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.3s ease 0.3s; }
+  html.motion .story.in-view .draw { stroke-dashoffset: 0; }
+  html.motion .story .bean { opacity: 0; transform: translateY(-8px); transition: opacity 0.4s ease, transform 0.4s ease; transition-delay: calc(0.15s + var(--i, 0) * 25ms); }
+  html.motion .story.in-view .bean { opacity: 1; transform: none; }
+  html.motion .story .xcell::before { transform: scale(0.6); opacity: 0; transition: transform 0.5s ease, opacity 0.5s ease; transition-delay: calc(0.2s + var(--i, 0) * 60ms); }
+  html.motion .story.in-view .xcell::before { transform: none; opacity: calc(0.12 + var(--s) * 0.55); }
+  .meter-fill { transition: width 1s ease 0.2s; }
+}
+
+/* The way into the statistics page: the last row of the order page's top
+   card, kept quiet on purpose. A title, a thin bar of the department's
+   drinks with small labels under the wider segments, and a chevron centred
+   on the row. It runs to the card's edges, below a hairline. */
+.stats-teaser {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "title chev" "bar chev" "labels chev";
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+  margin: 1rem calc(-1 * var(--pico-block-spacing-horizontal)) calc(-1 * var(--pico-block-spacing-vertical));
+  padding: 0.7rem var(--pico-block-spacing-horizontal) 0.8rem;
+  border-top: 1px solid var(--soft-line);
+  border-radius: 0 0 var(--pico-border-radius) var(--pico-border-radius);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.stats-teaser:hover { background: var(--row-tint); color: var(--ink); }
+.teaser-title { grid-area: title; font-size: 0.9rem; font-weight: 600; color: var(--ink-strong); }
+.teaser-bar { grid-area: bar; position: relative; display: block; height: 4px; border-radius: 2px; overflow: hidden; background: var(--row-tint); }
+.teaser-bar .print-seg { padding: 0; border-right: 1.5px solid var(--card-bg); }
+.teaser-labels { grid-area: labels; position: relative; display: block; height: 1.15rem; }
+.teaser-labels span {
+  position: absolute;
+  top: 0;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  padding-right: 0.45rem;
+  box-sizing: border-box;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.teaser-chevron {
+  grid-area: chev;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: var(--ink-muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s ease, stroke 0.15s ease;
+}
+.stats-teaser:hover .teaser-chevron { stroke: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .stats-teaser:hover .teaser-chevron { transform: translateX(2px); } }
+
+/* ---- Adding someone: a dialog over the page ------------------------------ *
+   The form scrolls inside the dialog while its Save and Cancel buttons stay
+   pinned at the foot, in view however long the drink options run. */
+.add-new-btn { width: 100%; margin: 0 0 0.8rem; }
+.new-person-dialog > article { width: min(36rem, 100%); padding-bottom: 0; }
+.new-person-dialog .dialog-actions {
+  position: sticky;
+  bottom: 0;
+  margin: 0 calc(-1 * var(--pico-block-spacing-horizontal));
+  padding: 0.8rem var(--pico-block-spacing-horizontal);
+  background: var(--card-bg);
+  border-top: 1px solid var(--soft-line);
+}
+.new-person-dialog .dialog-actions button { margin-bottom: 0; }
+@media (min-width: 576px) { .new-person-dialog .dialog-actions { grid-template-columns: 2fr 1fr; } }
+
+/* ---- Your card, on every screen ----------------------------------------- *
+   Compact: your drink and its button share a row (while the card shows the
+   drink, not the edit form), with the statistics row full width beneath. */
+.dash-top > #drink-section:not(:has(form)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+}
+.dash-top > #drink-section:not(:has(form)) > header { grid-column: 1 / -1; }
+.dash-top > #drink-section:not(:has(form)) > p { margin: 0; }
+.dash-top > #drink-section:not(:has(form)) > button { margin: 0; width: auto; }
+
+/* ---- The order page on a phone or tablet --------------------------------- *
+   The roster runs at its full length with the page, not in a scrolling box
+   of its own (coffee.js still fits it above the on-screen keyboard while the
+   filter is in use), and the buttons people tap most are 44px tall. */
+@media (max-width: 999px) {
+  #roster-picker .roster-list { max-height: none; overflow-y: auto; }
+  #roster-picker .scroll-shadow::before,
+  #roster-picker .scroll-shadow::after,
+  #roster-picker .scroll-more { display: none; }
+}
+@media (max-width: 719px) {
+  .order-list li button, .roster-list li button, #dash-header button, #order-list button.secondary {
+    min-height: 44px;
+    padding-inline: 0.9rem;
+  }
+}
+
+/* ---- The order page on a wide screen ------------------------------------- *
+   On the left, your card, then the till summary and your order. On the
+   right, sharing, the advance orders and the roster. Both run at their full
+   length with the page; the shorter is held in view by coffee.js. The order section stays one element for htmx (display:
+   contents); its two parts are placed by class and id. */
+@media (min-width: 1000px) {
+  .dash-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1.1rem; /* the same as the space between cards */
+    align-items: start;
+  }
+  /* Each column is one element, held in view by coffee.js with sticky
+     positioning while the other, longer column scrolls on. */
+  .dash-layout > .dash-left { grid-column: 1; grid-row: 1; position: sticky; }
+  .dash-layout > .order-side { grid-column: 2; grid-row: 1; position: sticky; }
+  .dash-left > .dash-top { margin-top: 0; }
+  .dash-layout #roster-picker .roster-list { max-height: none; overflow-y: auto; }
+  .dash-layout #roster-picker .scroll-shadow::before,
+  .dash-layout #roster-picker .scroll-shadow::after,
+  .dash-layout #roster-picker .scroll-more { display: none; }
+  /* The slot only holds the dialog, so it takes no room: its margin would
+     let the held column run past the end of the other at the foot of the page. */
+  .dash-layout > #new-person-slot { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+  /* Spaced by each card's bottom margin, so whichever card comes first
+     (some are absent or empty) lines up with the left column. */
+  .dash-layout .order-side > * { margin-top: 0; }
+
+  /* The till summary leads the pinned column, so what is read out at the
+     café is in view however many people are added. */
+  .dash-layout .order-main { display: flex; flex-direction: column; }
+  .dash-layout .order-main > #till-summary { order: -1; margin-top: 0; }
+  .dash-layout .order-main > #order-list { margin-top: var(--pico-block-spacing-vertical); }
+  .dash-layout .order-main > #order-list { order: 1; }
+  /* Neither column ends in a margin, so a column held by its bottom sits
+     the same 16px from the window edge as a column held by its top. */
+  .dash-layout > :is(.dash-left, .order-side) > :last-child,
+  .dash-layout .order-main > #order-list { margin-bottom: 0; }
+}
+
+/* ---- Statistics on a phone ----------------------------------------------- *
+   Nothing may push the page sideways: the working and contingency tables
+   tighten, the dial shrinks to leave room for its hour labels, and the
+   section cards take less padding. */
+.working-table .opt-label { display: block; font-size: 0.72rem; font-weight: 400; color: var(--ink-muted); }
+@media (max-width: 560px) {
+  .story { padding: 0.95rem 0.85rem; gap: 1rem; }
+  .working-table, .baseline-table, .xtab { font-size: 0.8rem; }
+  .working-table th, .working-table td,
+  .baseline-table th, .baseline-table td { padding: 0.3rem 0.3rem; }
+  .xtab th, .xtab td { padding: 0.35rem 0.25rem; }
+  .xtab thead th { font-size: 0.72rem; }
+  .xcell-o { font-size: 1.05rem; }
+  .xcell-e { font-size: 0.66rem; }
+  .baseline-level th { padding-left: 0.8rem !important; }
+  .bits-bar { display: none; }
+  .dial-wrap { width: calc(100% - 3.2rem); }
+  .fact-row { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+}
+
+/* The smallest phones: the theme button must not push the page sideways. */
+@media (max-width: 359px) {
+  .theme-toggle { padding-inline: 0.45rem; font-size: 0.75rem; }
+}
+
+/* The way back to the order page, always in reach in the sticky bar: a
+   chevron in a circle on the left, spanning both rows of section links. Its
+   accessible name is the full phrase. */
+.nav-back {
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+  box-shadow: 0 1px 3px rgba(75, 46, 43, 0.18);
+  transition: background-color 0.15s ease;
+}
+.nav-back svg { width: 1.15rem; height: 1.15rem; margin-left: -0.1rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.nav-back:hover { background: var(--accent-hover-bg); color: var(--accent-hover-ink); }
+@media (prefers-reduced-motion: no-preference) { .nav-back:hover svg { transform: translateX(-2px); transition: transform 0.15s ease; } }
+.stats-nav .nav-group { grid-column: 2; }
+
+/* ---- The title links home ------------------------------------------------ */
+.brand-link, .brand-link:hover { color: inherit; text-decoration: none; }
+
+/* ---- Roster rows already in the order ------------------------------------ *
+   Selected in place rather than removed, so the list never changes height
+   as people are added: tinted, with a tick, and a Remove button. */
+.roster-list li.is-selected {
+  background: color-mix(in srgb, var(--accent) 16%, var(--card-bg));
+  border-color: var(--accent);
+}
+/* The tick's space is kept on every row and the buttons share one width,
+   so selecting a row changes nothing in its layout: no text rewraps. */
+.roster-list li:not(.is-selected) .tick { visibility: hidden; }
+.roster-list li .row-action { min-width: 5.6rem; }
+.roster-list li:not(.roster-expand) { cursor: pointer; }
+/* The tick has a column of its own, so a drink that wraps to a second line
+   lines up with the first rather than starting under the tick. */
+.roster-list li .who { display: flex; align-items: flex-start; gap: 0.3rem; }
+.roster-list li .who-text { flex: 1 1 auto; min-width: 0; }
+.roster-list li .tick {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.2rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- The order bar and sheet on a phone or tablet ----------------------- *
+   The till summary is a sheet that slides up from a bar pinned to the foot
+   of the screen, so the order is always one tap away. The sheet slides by
+   its bottom offset, not a transform, so the bar inside it stays fixed to
+   the screen. On a wide screen the summary sits in the page instead. */
+.order-bar, .sheet-scrim, .sheet-change { display: none; }
+@media (max-width: 999px) {
+  .order-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    margin: 0;
+    padding: 0.8rem max(1.1rem, env(safe-area-inset-left)) calc(0.8rem + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.95rem;
+    text-align: left;
+    box-shadow: 0 -0.3rem 1rem rgba(75, 46, 43, 0.18);
+  }
+  .order-bar svg {
+    width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor;
+    stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+    transition: transform 0.2s ease;
+  }
+  #till-summary.is-open .order-bar svg { transform: rotate(180deg); }
+
+  #till-summary:has(.order-bar) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: -85dvh;
+    z-index: 19;
+    max-height: 75dvh;
+    overflow-y: auto;
+    margin: 0;
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+    visibility: hidden;
+    transition: bottom 0.28s ease, visibility 0s linear 0.28s;
+  }
+  #till-summary.is-open:has(.order-bar) {
+    bottom: 0;
+    visibility: visible;
+    transition: bottom 0.28s ease, visibility 0s;
+  }
+  #till-summary:has(.order-bar) .order-bar { visibility: visible; }
+  #till-summary:has(.order-bar) .sheet-change {
+    display: inline-block;
+    margin-left: 1rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--link);
+  }
+  #order-list { scroll-margin-top: 1rem; }
+  /* A transparent layer over the page that closes the sheet when tapped;
+     the dimming itself is the open sheet's shadow, so it never tints the
+     sheet's own background. */
+  .sheet-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+  }
+  #till-summary.is-open:has(.order-bar) { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35); }
+  body:has(.order-bar) main.container { padding-bottom: 4.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #till-summary, #till-summary.is-open, .order-bar svg { transition: none !important; }
+}
+
+/* Optimistic changes: a tapped roster row takes its new state at once and
+   ignores further taps until the server confirms; a removed order row fades
+   out while the request is in flight. */
+.roster-list li.is-pending { pointer-events: none; }
+#order-list li.is-leaving { opacity: 0.35; transition: opacity 0.15s ease; pointer-events: none; }
+/* Changes waiting for the server (see coffee.js): the row's tick and tint
+   are drawn dashed, and the till summary says the order isn't saved yet. */
+.roster-list li.is-unsaved { outline: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: -1px; }
+.save-note { display: none; margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--ink-muted); }
+html.has-unsaved .unsaved-note, html.save-failed .failed-note { display: block; }
+html.save-failed .failed-note { color: var(--ink-strong); }
+
+/* ---- The header stays in view on a wide screen --------------------------- *
+   From 1,000px the site header is sticky on every page. coffee.js measures
+   its height into --brand-h, which the other sticky parts (the order page's
+   pinned column, the statistics contents bar) use as their top offset. On a
+   phone the header scrolls away, to save room, and --brand-h is 0. */
+@media (min-width: 1000px) {
+  /* The page's top padding moves into the header, so the header starts at
+     the top of the window and sticks from the first pixel of scroll. */
+  main.container { padding-top: 0; }
+  .brand {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    margin-bottom: 0.8rem;
+    padding-top: calc(var(--pico-block-spacing-vertical) + 0.8rem);
+    border-bottom-color: transparent;
+  }
+  /* The header's band spans the whole window, frosted rather than opaque,
+     so the fixed pattern carries on behind it instead of stopping at the
+     edges of a solid box the width of the content. */
+  .brand::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    background: color-mix(in srgb, var(--page-bg) 92%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--soft-line);
+  }
+}
+
+/* ---- Sharing an order (_share_panel.html) -------------------------------- *
+   Not shared: a single button under "Your order". Shared: the code and QR
+   code, a fixed grid of four facts (closing time, drinks, joined by code,
+   location; a missing location is shown as such), then the controls. */
+/* Spaced like the cards around it, rather than with extra room of its own. */
+.share-start { margin: 0 0 1.1rem; }
+.share-start .share-actions button { width: auto; }
+.share-start > button { width: 100%; margin: 0; }
+.share-panel form fieldset { margin-bottom: 0.9rem; }
+:is(.share-panel, .share-dialog) .pill-row ~ input[type="datetime-local"] { margin-top: 0.6rem; }
+.share-error {
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--danger-tint);
+  color: var(--ink);
+}
+.share-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.share-actions button { flex: 1 1 12rem; margin: 0; }
+.share-code { display: grid; justify-items: center; gap: 0.5rem; text-align: center; margin-bottom: 1rem; }
+.share-code p { margin: 0; }
+.share-code-label { color: var(--ink-muted); font-size: 0.92rem; }
+.share-qr {
+  width: min(11rem, 60vw);
+  aspect-ratio: 1;
+  max-width: 100%;
+  padding: 0.4rem;
+  border-radius: 0.6rem;
+  background: #fff; /* scanners read dark-on-light in either theme */
+}
+.share-qr svg { display: block; width: 100%; height: 100%; }
+.share-code-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--ink-strong);
+  user-select: all;
+}
+.share-cells {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.share-cells li {
+  display: grid;
+  grid-template-columns: 1.1rem 1fr;
+  gap: 0.45rem;
+  align-items: start;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.6rem;
+  background: var(--row-tint);
+  font-size: 0.88rem;
+  line-height: 1.3;
+  list-style: none;
+}
+.share-cells li.is-missing { color: var(--ink-muted); font-style: italic; }
+.share-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.share-cells li.is-alert { background: var(--danger-tint); }
+.share-cells li.is-alert .share-icon { stroke: var(--danger); }
+.share-note {
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--row-tint);
+  font-size: 0.92rem;
+}
+.share-note.is-alert { background: var(--danger-tint); }
+.share-stepper {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.9rem 0 1rem;
+}
+/* The − and + are round icon buttons, like "Replace the code". Pico styles
+   the buttons of any role="group" as one joined bar, which this undoes. */
+.share-stepper[role="group"] {
+  width: auto;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.share-stepper[role="group"] > .icon-circle {
+  flex: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  margin: 0;
+  border-radius: 50%;
+}
+.share-stepper-value { min-width: 5.5rem; text-align: center; }
+.share-replace {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+.icon-circle {
+  display: inline-grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+.icon-circle .share-icon { stroke: currentColor; }
+
+/* ---- Joining an order (_join_body.html) ---------------------------------- */
+.join-body { max-width: 34rem; margin-inline: auto; }
+.join-body article > header + p { margin-top: 0.4rem; }
+.join-order-name { margin-bottom: 0.4rem; }
+.join-form { display: grid; gap: 0.2rem; margin-bottom: 0.75rem; }
+.join-form > button[type="submit"] { margin-top: 0.4rem; }
+/* A label set before its input (not wrapping it) sits as close to it as a
+   wrapping label does, not a field's spacing away. */
+.join-body form > label:has(+ :is(input, select, textarea)) { margin-bottom: 0; }
+.join-field { display: grid; gap: 0.25rem; margin-block: 0.4rem; }
+.join-field input { margin-bottom: 0; }
+/* Pico pulls an input's helper text up into the input's bottom margin,
+   which the field has dropped; the grid gap spaces it instead. */
+.join-field input + small { margin-top: 0; }
+.join-big { display: grid; gap: 0.15rem; width: 100%; padding-block: 0.9rem; font-size: 1.1rem; }
+.join-big small { font-weight: 400; font-size: 0.88rem; opacity: 0.9; }
+.join-body article > button.secondary,
+.join-body article > a[role="button"] { width: 100%; }
+.join-check { display: flex; gap: 0.5rem; align-items: center; margin-block: 0.5rem; }
+.join-check input { margin: 0; }
+.join-suggest { display: flex; flex-wrap: wrap; gap: 0.25rem 0.8rem; margin: 0; font-size: 0.86rem; }
+.link-button {
+  width: auto;
+  margin: 0;
+  padding: 0.1rem 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.link-button:hover, .link-button:focus-visible { color: var(--link-hover); background: none; }
+.join-alt { display: block; margin: 0.6rem auto 0; }
+/* Each of the joiner's lines is a card of its own, so the lines stand apart
+   from the order's facts below them. A colleague's name takes the first row,
+   so the drink and location cells line up on every line. */
+.join-line {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 0.75rem;
+}
+.join-line .share-cells { margin-bottom: 0; }
+.join-line .share-cells li.join-who { grid-column: 1 / -1; }
+.join-line > :is(.join-line-actions, form) { margin-top: 0.6rem; }
+.join-line > form { margin-bottom: 0; }
+.join-line + .share-cells { margin-top: 1rem; }
+.join-line-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.join-line-actions button.secondary { width: auto; margin: 0; padding: 0.35rem 0.9rem; font-size: 0.9rem; }
+.join-help { color: var(--ink-muted); font-size: 0.9rem; }
+.join-cells-one { grid-template-columns: 1fr; }
+.join-code-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.6rem;
+  letter-spacing: 0.15em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.share-note.is-ok { background: var(--row-tint); }
+
+/* The buyer's list: location headings, and the code mark on joined lines. */
+.order-list li.order-group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem 0 0.2rem;
+  border: 0;
+  background: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+/* The one-off tag and the code mark wrap together, never the mark alone. */
+.row-marks { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; vertical-align: middle; }
+.row-marks .tag { margin-left: 0; }
+.via-code { display: inline-flex; }
+.via-code .share-icon { width: 0.95rem; height: 0.95rem; }
+
+/* Clearing an order people joined by code asks first (O6). */
+.clear-confirm { display: grid; gap: 0.6rem; }
+.clear-confirm p { margin: 0; }
+.clear-confirm button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--danger-ink);
+}
+.clear-confirm button.danger:hover { background: var(--danger-hover); border-color: var(--danger-hover); }
+
+/* The buyer's update to everyone who joined (O5), and its message as the
+   buyer and the joiners see it. */
+.share-update {
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--pico-muted-border-color);
+}
+.share-update label:has(> input[type="text"]) { margin-bottom: 0.4rem; }
+.share-update input[type="text"] { margin-bottom: 0.4rem; }
+.share-help { margin: 0 0 0.6rem; color: var(--ink-muted); font-size: 0.88rem; }
+.share-update > button[type="submit"] { width: 100%; margin: 0.2rem 0 0; }
+.share-message {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 0.6rem 0.6rem 0;
+  background: var(--row-tint);
+}
+.share-message-label { display: block; color: var(--ink-muted); font-size: 0.82rem; }
+.share-message p { margin: 0.1rem 0 0; }
+.share-panel.is-complete .share-note { margin-bottom: 0.8rem; }
+
+/* ---- Advance orders (_advance_orders.html, order_page.html) -------------- *
+   Listed under the everyday order, each a link to its own page with the
+   same two facts. The reminder (O0b) leads the home page. */
+.advance-list { list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; gap: 0.6rem; }
+.advance-list > li { list-style: none; margin: 0; }
+.advance-link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "name chev" "cells cells";
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+.advance-link:hover { border-color: var(--accent); }
+.advance-link:hover .teaser-chevron { stroke: var(--accent); }
+.advance-name { grid-area: name; font-weight: 600; color: var(--ink-strong); }
+.advance-link .share-cells { grid-area: cells; margin: 0; color: var(--ink); }
+#advance-orders .share-start { margin-block: 0; }
+#advance-orders:not(article) { margin: 0 0 1.1rem; }
+#advance-orders:empty { display: none; }
+.dash-layout > :is(#share-dialog, #join-dialog) { display: contents; }
+
+.reminder {
+  display: grid;
+  gap: 0.7rem;
+  border-left: 4px solid var(--accent);
+}
+.reminder p { margin: 0; }
+.reminder a[role="button"] { justify-self: start; }
+/* With room, the sentence and its button share a row. */
+@media (min-width: 720px) {
+  .reminder { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1.5rem; }
+}
+
+.order-page-top h1 { margin: 0.5rem 0 0; font-size: 1.6rem; }
+.share-closing { margin-top: 0.8rem; }
+/* The buttons above the form are all hidden while it is open, so the form
+   takes their place rather than adding its own space below them. */
+.share-actions + .share-closing { margin-top: 0; }
+.share-closing input { margin-bottom: 0.6rem; }
+
+@media (min-width: 1000px) {
+  /* Advance orders follow the everyday order in the pinned column. */
+}
+
+/* The order's other ways in: the code typed at /join, and the link to it. */
+.share-code-help { color: var(--ink-muted); font-size: 0.82rem; }
+.share-link { display: inline-flex; align-items: center; gap: 0.45rem; width: auto; margin: 0.2rem 0 0; padding: 0.4rem 1rem; }
+.share-link .share-icon { width: 1.1rem; height: 1.1rem; }
+/* The invitation and, beside it, the bare link: a circle as tall as the
+   button, so the pair sits on one line at any width. */
+.share-link-row { display: flex; justify-content: center; align-items: stretch; gap: 0.5rem; margin: 0.2rem 0 0; }
+.share-link-row > .share-link { margin: 0; }
+.share-link-row > .share-link-only { flex: none; align-self: center; width: 3rem; height: 3rem; margin: 0; }
+.share-link-only > span { display: inline-grid; place-items: center; }
+.share-link-only .share-icon { width: 1.1rem; height: 1.1rem; }
+.join-teaser { grid-template-areas: "title chev"; margin-bottom: 0; border-radius: 0; }
+.join-teaser + .stats-teaser { margin-top: 0; }
+@media (min-width: 1000px) { .dash-layout #advance-orders { margin-top: 0; } }
+
+/* Confirming "Replace the code": the dialog's text reads at body size,
+   not the muted small print of the row that opens it. */
+.share-replace-dialog { color: var(--pico-color); font-size: 1rem; text-align: left; }
+.share-replace-dialog h2 { font-size: 1.15rem; margin: 0; }
+
+/* "Save this as my usual drink" under a guest's line, and the sharing
+   panel's notification control under "Copy link". */
+/* The save row sits at the foot of the join card, after its buttons. */
+.join-body .join-save-usual { margin-top: 1.25rem; grid-template-areas: "title chev"; }
+.share-notify { margin-top: 0.5rem; font-size: 0.88rem; color: var(--ink-muted); }
+.share-notify p { margin: 0; }
+.share-notify .link-button { font-size: inherit; }
+
+/* A guest's name already on the roster (join_save.html): the person's
+   drink before and after, then the two ways on. */
+.join-save h1 { font-size: 1.25rem; margin: 0; }
+.join-save form button { width: 100%; margin-bottom: 0; }
+.join-save-new div[role="group"] { margin-bottom: 0.2rem; }
+.join-save-new div[role="group"] button { width: auto; }
+.join-save-or {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin: 1rem 0; color: var(--ink-muted); font-size: 0.88rem;
+}
+.join-save-or::before, .join-save-or::after { content: ""; flex: 1; border-top: 1px solid var(--pico-muted-border-color); }
+.join-save .join-back { margin: 1rem 0 0; }
+
+/* A person at a glance in a confirmation (_person_card.html). */
+.person-card { grid-template-columns: 1fr; margin-bottom: 1rem; }
+.person-card-old { color: var(--ink-muted); }
+.taken-person { margin: -0.25rem 0 1rem; }
+.taken-person .person-card { margin-bottom: 0.6rem; }
+.taken-person > button { width: 100%; margin-bottom: 0; }
+
+/* A sticky column is its own stacking context, so a dialog opened inside
+   one (the Delete confirmation in the header) would sit under the other
+   column. The column holding an open dialog is lifted above it. */
+.dash-layout > :has(dialog[open]) { z-index: 20; }
+
+/* The buyer's progress through a shared order (_share_panel.html): the
+   stages in a strip, the next step as one prominent button, and the
+   lesser actions as links under it. */
+.share-stages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: stage;
+}
+.share-stages li {
+  margin: 0;
+  padding: 0.4rem 0.3rem 0.35rem;
+  border-top: 3px solid var(--soft-line);
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  text-align: center;
+  list-style: none;
+}
+.share-stages li.is-done { border-top-color: var(--accent); }
+.share-stages li.is-current { color: var(--ink-strong); font-weight: 600; }
+.share-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0 0 0.6rem;
+}
+.share-step .share-icon { stroke: currentColor; }
+.share-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.2rem; margin: 0 0 1rem; font-size: 0.9rem; }
+.share-update .share-step { margin-top: 0.2rem; }
+
+/* ---- Finding your place on the dashboard -------------------------------- *
+   One column (a phone or tablet): a bar of the sections, held at the top,
+   marking the one in view (coffee.js). Two columns: no bar, but a ring on
+   the panel last clicked or typed in. */
+.dash-sections { display: none; }
+@media (max-width: 999px) {
+  .dash-sections {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0 0 0.8rem;
+    background: color-mix(in srgb, var(--page-bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--soft-line);
+  }
+  .dash-sections a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.9rem;
+    border-bottom: 3px solid transparent;
+    color: var(--ink-muted);
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+  .dash-sections a.is-current { color: var(--ink-strong); font-weight: 700; border-bottom-color: var(--accent); }
+  .dash-count {
+    min-width: 1.15rem;
+    padding: 0 0.3rem;
+    border-radius: 1rem;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.15rem;
+    text-align: center;
+  }
+  .dash-live { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: #2f8a5b; }
+  .dash-count[hidden], .dash-live[hidden] { display: none; }
+  :is(#dash-you, #order-list, #share-panel, #roster-picker) { scroll-margin-top: 3.6rem; }
+}
+@media (prefers-reduced-motion: no-preference) { html:has(.dash-sections) { scroll-behavior: smooth; } }
+@media (min-width: 1000px) {
+  .dash-layout article { transition: box-shadow 0.2s ease; }
+  .dash-layout article.is-active { box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--focus-ring), var(--card-shadow); }
+}
+
+/* What no longer applies (or not yet) in the shared order stays in place,
+   greyed out, so that locking or reopening never moves the page. */
+.share-panel .is-off { opacity: 0.6; }
+.share-update fieldset { margin: 0; padding: 0; border: 0; }
+.share-step:disabled { opacity: 0.6; cursor: default; }
+
+/* The code that replacing would retire, struck through in a warning cell. */
+.replace-old { grid-template-columns: 1fr; }
+.replace-old li { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.12em; align-items: center; }
+.replace-old s { text-decoration-thickness: 2px; }
+a.share-step { display: inline-flex; text-decoration: none; }
+.share-links .share-links-note { display: inline-block; text-decoration: none; color: var(--ink-muted); cursor: default; }
+
+/* "Share this order" and "Plan an advance order", each with a line on what
+   it is for. */
+.share-option { flex: 1 1 12rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.share-option > button { flex: none; width: 100%; margin: 0; }
+.share-option > small { color: var(--ink-muted); font-size: 0.82rem; line-height: 1.35; text-align: center; }
+/* The closing-time form ends with its own space, as the links above it do,
+   before the order's facts. */
+.share-closing { margin-bottom: 1rem; }
+
+/* ---- An advance order: a separate session -------------------------------- *
+   Its own palette (slate rather than the everyday order's caramel, which
+   stays only on the Add buttons), a band in place of the site header with
+   the way back first, and a slim strip that overlays the top once the band
+   has scrolled away (html.band-gone, coffee.js). Set on the root so that
+   Pico's variables, which are resolved there, follow. */
+:root.is-advance:not([data-theme="dark"]) {
+  --adv-band: #34505f;
+  --adv-band-ink: #f4f7f9;
+  --adv-band-muted: #d5e1e8;
+  --page-bg: #f3f6f8;
+  --page-glow: #e6edf1;
+  --card-bg: #ffffff;
+  --card-line: #bccbd4;
+  --soft-line: rgba(52, 80, 95, 0.25);
+  --ink: #2f3b44;
+  --ink-strong: #2f3b44;
+  --ink-muted: #4f6472;
+  --heading: #34505f;
+  --row-tint: #f1f5f7;
+  --card-band: #d6e2e9;
+  --till-bg: #dde7ed;
+  --link: #34505f;
+  --link-hover: #1f2e36;
+  --sec-ink: #34505f;
+  --sec-bg: #34505f;
+  --sec-bg-ink: #f4f7f9;
+  --sec-hover-bg: #2a414d;
+  --field-line: #a9bac5;
+  --line-strong: #4f6472;
+  --edge-fade: rgba(255, 255, 255, 0.97);
+}
+:root.is-advance[data-theme="dark"] {
+  --adv-band: #2c4452;
+  --adv-band-ink: #e6eef2;
+  --adv-band-muted: #b3c6d1;
+  --page-bg: #0b1013;
+  --page-glow: #131c22;
+  --card-bg: #141c21;
+  --card-line: #2a3a44;
+  --soft-line: rgba(42, 58, 68, 0.85);
+  --ink: #dfe6ea;
+  --ink-strong: #dfe6ea;
+  --ink-muted: #98aab5;
+  --heading: #9fb9c8;
+  --row-tint: rgba(42, 58, 68, 0.35);
+  --card-band: #24343e;
+  --link: #9fb9c8;
+  --link-hover: #dfe6ea;
+  --sec-ink: #c3d1d9;
+  --sec-bg: #2a3a44;
+  --sec-bg-ink: #dfe6ea;
+  --sec-hover-bg: #34505f;
+  --field-bg: #0e1418;
+  --field-line: #2a3a44;
+  --line-strong: #3b5261;
+  --edge-fade: rgba(20, 28, 33, 0.95);
+}
+.is-advance { --strip-h: 3.3rem; --brand-h: var(--strip-h); }
+.advance-band {
+  margin: 0 calc(50% - 50vw) 1rem;
+  padding: 0.9rem max(1rem, calc(50vw - 30rem)) 1.1rem;
+  background: var(--adv-band);
+  color: var(--adv-band-ink);
+}
+.advance-band-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.advance-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  color: var(--adv-band-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.advance-back:hover { color: var(--adv-band-ink); text-decoration: underline; }
+.advance-back .share-icon { width: 1.25rem; height: 1.25rem; stroke: currentColor; }
+.advance-label {
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.4rem;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.advance-band h1 { margin: 0.5rem 0 0.25rem; color: var(--adv-band-ink); font-family: var(--font-heading); font-size: 1.9rem; line-height: 1.1; }
+.advance-closes { display: flex; align-items: center; gap: 0.4rem; margin: 0; color: var(--adv-band-muted); font-size: 0.92rem; }
+.advance-closes .share-icon { stroke: currentColor; }
+.advance-strip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: var(--strip-h);
+  padding: 0 max(0.75rem, calc(50vw - 30rem));
+  background: var(--adv-band);
+  color: var(--adv-band-ink);
+  transform: translateY(-100%);
+  visibility: hidden;
+  transition: transform 0.18s ease, visibility 0.18s;
+}
+html.band-gone .advance-strip { transform: none; visibility: visible; }
+.advance-strip .advance-back { min-width: 2.75rem; justify-content: center; }
+.advance-strip-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.advance-strip-name .advance-label { padding: 0; background: none; color: var(--adv-band-muted); font-size: 0.68rem; }
+.advance-strip-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-heading); font-size: 1.05rem; }
+.advance-strip-closes { margin-left: auto; color: var(--adv-band-muted); font-size: 0.8rem; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .advance-strip { transition: none; } }
+/* The section bar sits under the strip, in three columns. */
+.is-advance .dash-sections { top: var(--strip-h); }
+.dash-sections-three { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.is-advance :is(#order-list, #share-panel, #roster-picker) { scroll-margin-top: calc(var(--strip-h) + 3.6rem); }
+.is-advance .order-bar { background: var(--adv-band); color: var(--adv-band-ink); }
+.is-advance .dash-count { background: var(--adv-band); color: var(--adv-band-ink); }
+/* The band starts at the very top of the window, as the site header does. */
+.is-advance main.container { padding-top: 0; }
+.is-advance .dash-sections a.is-current { border-bottom-color: var(--adv-band); }
+.is-advance .dash-layout article.is-active { box-shadow: 0 0 0 2px var(--adv-band), 0 0 0 6px color-mix(in srgb, var(--adv-band) 30%, transparent), var(--card-shadow); }
+
+/* Planning an advance order belongs to the advance order's session, so its
+   button and dialog wear the slate too, on the everyday page. The Pico
+   variables are re-pointed locally; the buttons inside resolve them. */
+:root:not([data-theme="dark"]) { --slate: #34505f; --slate-hover: #2a414d; --slate-ink: #f4f7f9; --slate-text: #34505f; --slate-band: #d6e2e9; --slate-card: #ffffff; --slate-muted: #4f6472; --slate-row: #f1f5f7; }
+:root[data-theme="dark"] { --slate: #3d5d6e; --slate-hover: #4a6d80; --slate-ink: #e6eef2; --slate-text: #9fb9c8; --slate-band: #24343e; --slate-card: #141c21; --slate-muted: #98aab5; --slate-row: rgba(42, 58, 68, 0.35); }
+.advance-ui {
+  --pico-primary-background: var(--slate);
+  --pico-primary-border: var(--slate);
+  --pico-primary-hover-background: var(--slate-hover);
+  --pico-primary-hover-border: var(--slate-hover);
+  --pico-primary-inverse: var(--slate-ink);
+  --pico-primary: var(--slate-ink);
+  --pico-primary-hover: var(--slate-ink);
+  --pico-secondary: var(--slate-text);
+  --pico-secondary-border: var(--slate-text);
+  --pico-secondary-hover: var(--slate-hover);
+  --pico-secondary-hover-border: var(--slate-hover);
+  --pico-secondary-background: var(--slate);
+  --pico-secondary-hover-background: var(--slate-hover);
+  --pico-secondary-inverse: var(--slate-ink);
+  --pico-card-sectioning-background-color: var(--slate-band);
+  --pico-form-element-active-border-color: var(--slate);
+  --pico-h2-color: var(--slate-text);
+  --pico-card-background-color: var(--slate-card);
+  --pico-muted-color: var(--slate-muted);
+  --ink-muted: var(--slate-muted);
+  --row-tint: var(--slate-row);
+  --accent: var(--slate-text);
+}
+.advance-ui > article > header h2 { color: var(--slate-text); }
+.advance-ui button.secondary.outline { background: color-mix(in srgb, var(--slate) 9%, transparent); }
+.advance-ui button.secondary.outline:hover { background: var(--slate); color: var(--slate-ink); }
+
+/* The advance order's Delete, a proper button on the band, confirmed in a
+   dialog. */
+.advance-band-end { display: inline-flex; align-items: center; gap: 0.6rem; }
+.advance-delete {
+  width: auto;
+  margin: 0;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--adv-band-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.advance-delete:hover { background: var(--danger); border-color: var(--danger); color: var(--danger-ink); }
+.advance-band dialog { color: var(--ink); }
+.advance-delete-facts { margin: 0.4rem 0 0.8rem; }
+
+/* "Your order": Clear the order in the title row. */
+.order-list-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.order-list-head .order-clear { width: auto; margin: 0; padding: 0.3rem 0.8rem; font-size: 0.85rem; }
+.order-list-head dialog { font-weight: normal; }
+
+/* The × on the everyday order's sharing panel, and its dialog's list of
+   what stopping does. */
+.share-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.share-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--soft-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-muted);
+}
+.share-x:hover { border-color: var(--ink-strong); color: var(--ink-strong); }
+.share-x .share-icon { width: 0.95rem; height: 0.95rem; stroke: currentColor; }
+.share-head dialog { font-weight: normal; }
+.stop-effects { margin: 0 0 0.6rem; padding-left: 1.2rem; }
+.stop-effects li { margin-bottom: 0.3rem; list-style: disc; }

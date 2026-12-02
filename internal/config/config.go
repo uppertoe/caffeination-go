@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"time"
+	_ "time/tzdata" // the image has no zone files
 )
 
 // Config is every setting the app reads.
@@ -37,9 +39,30 @@ type Config struct {
 	// an app that lists groups under members in app.yaml.
 	MembersURL   string
 	MembersToken string
+
+	// AppName is the per-server name in the header, such as caffeine@RCH;
+	// the header splits it on the first @. Tagline is shown beneath it.
+	AppName string
+	Tagline string
+	// Organisation and ContactEmail replace brand.yaml's, for the footer and
+	// the error pages, so each server names its own.
+	Organisation string
+	ContactEmail string
+	// Timezone is where the statistics page counts days and hours.
+	Timezone string
+
+	// DeviceKey signs the device cookies (package device): at least 32
+	// characters, such as from openssl rand -hex 32.
+	DeviceKey string
+	// LegacySecretKey is the Python app's SECRET_KEY, so that the cookies it
+	// signed are read once and rewritten. Unset, they are ignored.
+	LegacySecretKey string
 }
 
 const placeholder = "CHANGE_ME"
+
+// devDeviceKey signs device cookies on a developer's machine only.
+const devDeviceKey = "caffeine-development-device-key-not-for-servers"
 
 // Load reads the environment.
 func Load() (Config, error) {
@@ -55,9 +78,18 @@ func Load() (Config, error) {
 		SMTPPass:     env("SMTP_PASS", ""),
 		MembersURL:   env("GATEWAY_MEMBERS_URL", ""),
 		MembersToken: env("GATEWAY_MEMBERS_TOKEN", ""),
+
+		AppName:         env("APP_NAME", "caffeine@HQ"),
+		Tagline:         env("TAGLINE", "Fuelling smooth anaesthesia since 2026"),
+		Organisation:    env("ORGANISATION", ""),
+		ContactEmail:    env("CONTACT_EMAIL", ""),
+		Timezone:        env("TIMEZONE", "Australia/Melbourne"),
+		DeviceKey:       env("DEVICE_KEY", ""),
+		LegacySecretKey: env("LEGACY_SECRET_KEY", ""),
 	}
 	var errs []error
-	for _, k := range []string{"PUBLIC_URL", "AUTH_URL", "SMTP_HOST", "SMTP_USER", "SMTP_PASS", "EMAIL_FROM", "GATEWAY_MEMBERS_URL", "GATEWAY_MEMBERS_TOKEN"} {
+	for _, k := range []string{"PUBLIC_URL", "AUTH_URL", "SMTP_HOST", "SMTP_USER", "SMTP_PASS", "EMAIL_FROM", "GATEWAY_MEMBERS_URL", "GATEWAY_MEMBERS_TOKEN",
+		"DEVICE_KEY", "LEGACY_SECRET_KEY", "CONTACT_EMAIL", "ORGANISATION"} {
 		if strings.Contains(os.Getenv(k), placeholder) {
 			errs = append(errs, fmt.Errorf("%s still holds the %s placeholder from .env.example", k, placeholder))
 		}
@@ -74,6 +106,28 @@ func Load() (Config, error) {
 		host := u.Hostname()
 		if i := strings.Index(host, "."); i > 0 {
 			c.AuthURL = u.Scheme + "://auth." + host[i+1:]
+		}
+	}
+	if c.DeviceKey == "" && local {
+		// A fixed key while developing, as the Python app's DEBUG allowed.
+		// It is refused on a server, so cookies there are always signed
+		// with a real key.
+		c.DeviceKey = devDeviceKey
+	}
+	if c.DeviceKey == devDeviceKey && !local {
+		errs = append(errs, errors.New("DEVICE_KEY is the development key; make one with openssl rand -hex 32"))
+	} else if len(c.DeviceKey) < 32 {
+		errs = append(errs, errors.New("DEVICE_KEY must be at least 32 characters; make one with openssl rand -hex 32"))
+	}
+	if c.LegacySecretKey == "dev-only-change-me" && !local {
+		errs = append(errs, errors.New("LEGACY_SECRET_KEY is the Python app's development key, which anyone can use to forge a cookie"))
+	}
+	if _, err := time.LoadLocation(c.Timezone); err != nil {
+		errs = append(errs, fmt.Errorf("TIMEZONE %q is not a time zone, such as Australia/Melbourne", c.Timezone))
+	}
+	if c.ContactEmail != "" {
+		if a, err := mail.ParseAddress(c.ContactEmail); err != nil || a.Name != "" {
+			errs = append(errs, errors.New("CONTACT_EMAIL must be one address alone, such as coffee@example.org"))
 		}
 	}
 	switch c.EmailBackend {

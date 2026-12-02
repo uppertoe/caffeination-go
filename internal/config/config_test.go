@@ -5,7 +5,10 @@ import (
 	"testing"
 )
 
+const testKey = "0123456789abcdef0123456789abcdef"
+
 func TestLoad(t *testing.T) {
+	t.Setenv("DEVICE_KEY", testKey)
 	t.Setenv("PUBLIC_URL", "https://starter.example.org/")
 	c, err := Load()
 	if err != nil {
@@ -13,6 +16,9 @@ func TestLoad(t *testing.T) {
 	}
 	if c.PublicURL != "https://starter.example.org" || c.AuthURL != "https://auth.example.org" {
 		t.Fatalf("%+v", c)
+	}
+	if c.AppName != "caffeine@HQ" || c.Timezone != "Australia/Melbourne" || c.Organisation != "" {
+		t.Fatalf("defaults: %+v", c)
 	}
 }
 
@@ -28,9 +34,15 @@ func TestRefusals(t *testing.T) {
 		"credentials":          {"PUBLIC_URL": "https://u:p@starter.example.org"},
 		"query":                {"PUBLIC_URL": "https://starter.example.org/?x=1"},
 		"log mail on a server": {"PUBLIC_URL": "https://starter.example.org", "EMAIL_BACKEND": "log", "EMAIL_FROM": "A <a@example.org>"},
+		"short device key":     {"PUBLIC_URL": "https://x.example.org", "DEVICE_KEY": "short"},
+		"python dev key":       {"PUBLIC_URL": "https://x.example.org", "LEGACY_SECRET_KEY": "dev-only-change-me"},
+		"dev key on a server":  {"PUBLIC_URL": "https://x.example.org", "DEVICE_KEY": devDeviceKey},
+		"bad time zone":        {"PUBLIC_URL": "https://x.example.org", "TIMEZONE": "Mars/Olympus"},
+		"contact with a name":  {"PUBLIC_URL": "https://x.example.org", "CONTACT_EMAIL": "Coffee <c@example.org>"},
 	}
 	for name, env := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Setenv("DEVICE_KEY", testKey)
 			for k, v := range env {
 				t.Setenv(k, v)
 			}

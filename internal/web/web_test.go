@@ -6,10 +6,8 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -19,167 +17,128 @@ import (
 	"github.com/uppertoe/caffeination-go/internal/store"
 )
 
-const origin = "https://starter.example.org"
+const origin = "https://caffeine.example.org"
 
-func newServer(t *testing.T, site Site) http.Handler {
+// A coffee_id cookie as the Python app signs it: itsdangerous 2.2.0's
+// URLSafeSerializer("test-secret-key-32-bytes-long-xx", salt="identity")
+// .dumps("Ab3_xyz-12chars").
+const (
+	pySecret   = "test-secret-key-32-bytes-long-xx"
+	pyUserID   = "Ab3_xyz-12chars"
+	pyIdentity = "IkFiM194eXotMTJjaGFycyI.FF5F7FgivLI5Ban6lOHMnLn0how"
+)
+
+func newTestServer(t *testing.T) (http.Handler, *store.Store) {
 	t.Helper()
 	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	if site.Title == "" {
-		site = Site{Title: "Caffeine", Organisation: "Org", ContactEmail: "help@example.org", AuthURL: "https://auth.example.org", DataClass: "none"}
-	}
-	srv, err := New(Deps{Config: config.Config{PublicURL: origin}, Store: st, Log: slog.New(slog.NewTextHandler(os.Stderr, nil)), Site: site})
+	cfg := config.Config{PublicURL: origin, DeviceKey: "0123456789abcdef0123456789abcdef",
+		LegacySecretKey: pySecret, Timezone: "Australia/Melbourne"}
+	srv, err := New(Deps{Config: cfg, Store: st, Log: slog.New(slog.NewTextHandler(os.Stderr, nil)),
+		Site: NewSite("caffeine@RCH", "Fuelling smooth anaesthesia since 2026", "Department of Anaesthesia", "help@example.org")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return srv.Handler()
+	return srv.Handler(), st
 }
 
-func get(h http.Handler, path, email, roles string) *httptest.ResponseRecorder {
-	r := httptest.NewRequest("GET", path, nil)
-	if email != "" {
-		r.Header.Set(gateway.HeaderEmail, email)
-		r.Header.Set(gateway.HeaderRoles, roles)
+// request sends a request as the hospital network admits it (roles user,
+// no address) when network is true, and with no identity otherwise.
+func request(h http.Handler, method, path string, network bool, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, path, nil)
+	if network {
+		r.Header.Set(gateway.HeaderRoles, "user")
+	}
+	if method != "GET" {
+		r.Header.Set("Origin", origin)
+	}
+	for _, c := range cookies {
+		r.AddCookie(c)
 	}
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
 	return w
 }
 
-func TestPagesRender(t *testing.T) {
-	h := newServer(t, Site{})
-	for _, c := range []struct {
-		path, email, roles string
-		status             int
-		contains           string
-	}{
-		{"/", "", "", 200, "Sign in to see the shared notes"},
-		{"/privacy", "", "", 200, "holds no personal information"},
-		{"/notes", "ann@example.org", "user", 200, "No notes have been saved yet."},
-		{"/notes", "", "", 401, "Sign-in is required"},
-		{"/admin", "ann@example.org", "user", 403, "You do not have access to this page"},
-		{"/admin", "ann@example.org", "user,admin", 200, "0 notes have been saved."},
+func cookieNamed(w *httptest.ResponseRecorder, name string) *http.Cookie {
+	for _, c := range w.Result().Cookies() {
+		if c.Name == name {
+			return c
+		}
+	}
+	return nil
+}
+
+func TestNetworkVisitorGetsADevice(t *testing.T) {
+	h, _ := newTestServer(t)
+	w := request(h, "GET", "/", true)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "caffeine") {
+		t.Fatalf("status %d: %.300s", w.Code, w.Body.String())
+	}
+	c := cookieNamed(w, "__Host-coffee")
+	if c == nil || !c.HttpOnly || !c.Secure {
+		t.Fatalf("no device cookie: %v", w.Result().Cookies())
+	}
+	// The same device is the same (still transient) person next time.
+	w2 := request(h, "GET", "/", true, &http.Cookie{Name: c.Name, Value: c.Value})
+	if cookieNamed(w2, "__Host-coffee") != nil {
+		t.Fatal("a fresh cookie is not rewritten on the next visit")
+	}
+}
+
+func TestNobodyIsRefused(t *testing.T) {
+	h, _ := newTestServer(t)
+	if w := request(h, "GET", "/", false); w.Code != http.StatusUnauthorized {
+		t.Fatalf("status %d", w.Code)
+	}
+}
+
+func TestPythonCookieMovesAcross(t *testing.T) {
+	h, st := newTestServer(t)
+	if _, err := st.DB().Exec(`INSERT INTO user (id, display_name, created_at, one_off) VALUES (?, ?, ?, 0)`,
+		pyUserID, "Ann", store.Now()); err != nil {
+		t.Fatal(err)
+	}
+	w := request(h, "GET", "/", true, &http.Cookie{Name: "coffee_id", Value: pyIdentity})
+	if !strings.Contains(w.Body.String(), "Ann") {
+		t.Fatalf("the Python cookie did not name Ann: %.400s", w.Body.String())
+	}
+	if c := cookieNamed(w, "__Host-coffee"); c == nil || c.MaxAge <= 0 {
+		t.Fatal("the person was not rewritten into the kit's cookie")
+	}
+	if c := cookieNamed(w, "coffee_id"); c == nil || c.MaxAge >= 0 {
+		t.Fatal("the Python cookie was not expired")
+	}
+}
+
+func TestOpenPaths(t *testing.T) {
+	h, _ := newTestServer(t)
+	for path, want := range map[string]string{
+		"/privacy":           "What caffeine holds",
+		"/site.webmanifest":  `"name":"caffeine@RCH"`,
+		"/static/coffee.css": "/static/fonts/fraunces-latin.woff2?v=",
 	} {
-		w := get(h, c.path, c.email, c.roles)
-		if w.Code != c.status || !strings.Contains(w.Body.String(), c.contains) {
-			t.Errorf("%s as %q: %d, want %d containing %q", c.path, c.roles, w.Code, c.status, c.contains)
+		w := request(h, "GET", path, false)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), want) {
+			t.Errorf("%s: status %d, want %q in %.200s", path, w.Code, want, w.Body.String())
 		}
 	}
-}
-
-func TestAdminLinkOnlyForAdmins(t *testing.T) {
-	h := newServer(t, Site{})
-	if strings.Contains(get(h, "/notes", "a@example.org", "user").Body.String(), `href="/admin"`) {
-		t.Error("a user who is not in the group sees the admin link")
-	}
-	if !strings.Contains(get(h, "/notes", "a@example.org", "user,admin").Body.String(), `href="/admin"`) {
-		t.Error("a group member does not see the admin link")
+	if w := request(h, "GET", "/static/coffee.css", false); strings.Contains(w.Body.String(), "__ASSET_V__") {
+		t.Error("the stylesheet still holds the version placeholder")
 	}
 }
 
-func TestAddNote(t *testing.T) {
-	h := newServer(t, Site{})
-	post := func(body string, htmx bool) *httptest.ResponseRecorder {
-		r := httptest.NewRequest("POST", "/notes", strings.NewReader(url.Values{"body": {body}}.Encode()))
-		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		r.Header.Set("Origin", origin)
-		r.Header.Set(gateway.HeaderEmail, "ann@example.org")
-		r.Header.Set(gateway.HeaderRoles, "user")
-		if htmx {
-			r.Header.Set("HX-Request", "true")
-		}
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, r)
-		return w
+func TestServiceWorkerAndTiming(t *testing.T) {
+	h, _ := newTestServer(t)
+	w := request(h, "GET", "/sw.js", true)
+	body, _ := io.ReadAll(w.Body)
+	if w.Code != 200 || len(body) == 0 || w.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatalf("sw.js: %d %q", w.Code, w.Header().Get("Cache-Control"))
 	}
-	if w := post("<script>alert(1)</script>", true); w.Code != 200 || strings.Contains(w.Body.String(), "<script>alert") {
-		t.Fatalf("htmx add: %d %s", w.Code, w.Body.String())
-	}
-	if w := post("plain form", false); w.Code != 303 {
-		t.Fatalf("form add: %d", w.Code)
-	}
-	// A refused htmx submission answers 422 with the error, so htmx shows it
-	// but does not treat the request as a success (which would clear the form).
-	if w := post("   ", true); w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "between 1 and 2,000 characters") {
-		t.Fatalf("blank htmx note: %d %s", w.Code, w.Body.String())
-	}
-	// A note of exactly the limit in characters is saved, however many bytes
-	// or UTF-16 units it takes; one more is refused.
-	if w := post(strings.Repeat("😀", 2000), true); w.Code != http.StatusOK {
-		t.Fatalf("2,000 emoji: %d", w.Code)
-	}
-	if w := post(strings.Repeat("😀", 2001), true); w.Code != http.StatusUnprocessableEntity {
-		t.Fatalf("2,001 emoji: %d", w.Code)
-	}
-	// Without JavaScript, a refused note shows the page again with the
-	// error and the typed text, never a redirect that hides the refusal.
-	long := strings.Repeat("x", 2001)
-	w := post(long, false)
-	if w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "between 1 and 2,000 characters") || !strings.Contains(w.Body.String(), long) {
-		t.Fatalf("refused form post: %d", w.Code)
-	}
-}
-
-func TestHealthBanner(t *testing.T) {
-	banner := "It is not approved to hold real patient information"
-	if strings.Contains(get(newServer(t, Site{}), "/", "", "").Body.String(), banner) {
-		t.Fatal("banner shown on an app that is not a health app")
-	}
-	h := newServer(t, Site{Title: "x", ContactEmail: "h@example.org", HealthUnattested: true})
-	for _, p := range []string{"/", "/notes"} {
-		if !strings.Contains(get(h, p, "a@example.org", "user").Body.String(), banner) {
-			t.Errorf("%s lacks the banner", p)
-		}
-	}
-}
-
-// Every URL a page refers to must be served, with the immutable cache.
-func TestAssetURLsResolve(t *testing.T) {
-	h := newServer(t, Site{})
-	page := get(h, "/", "", "").Body.String()
-	urls := regexp.MustCompile(`(?:href|src)="(/(?:static|brand)/[^"]+)"`).FindAllStringSubmatch(page, -1)
-	if len(urls) < 6 {
-		t.Fatalf("found only %d asset URLs", len(urls))
-	}
-	for _, m := range urls {
-		u := strings.ReplaceAll(m[1], "&amp;", "&")
-		w := get(h, u, "", "")
-		body, _ := io.ReadAll(w.Body)
-		if w.Code != 200 || len(body) == 0 || !strings.Contains(w.Header().Get("Cache-Control"), "immutable") {
-			t.Errorf("%s: %d, %d bytes, %q", u, w.Code, len(body), w.Header().Get("Cache-Control"))
-		}
-	}
-}
-
-// The kit's router caps every request body at 64 KiB before anything parses
-// it; an oversized post is refused and saves nothing.
-func TestOversizedBodyRefused(t *testing.T) {
-	h := newServer(t, Site{})
-	big := strings.Repeat("x", 70<<10)
-	r := httptest.NewRequest("POST", "/notes", strings.NewReader(url.Values{"body": {big}}.Encode()))
-	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	r.Header.Set("Origin", origin)
-	r.Header.Set("HX-Request", "true")
-	r.Header.Set(gateway.HeaderEmail, "ann@example.org")
-	r.Header.Set(gateway.HeaderRoles, "user")
-	w := httptest.NewRecorder()
-	h.ServeHTTP(w, r)
-	if w.Code == http.StatusOK {
-		t.Fatalf("an oversized post was accepted")
-	}
-	if strings.Contains(get(h, "/notes", "ann@example.org", "user").Body.String(), "xxxxxxxxxx") {
-		t.Fatal("an oversized note was saved")
-	}
-}
-
-// Signing out and back in returns to the app, not the gateway's welcome page.
-func TestSignOutReturnsHere(t *testing.T) {
-	h := newServer(t, Site{})
-	want := `href="https://auth.example.org/logout?rd=` + url.QueryEscape(origin+"/") + `"`
-	if body := get(h, "/notes", "a@example.org", "user").Body.String(); !strings.Contains(body, want) {
-		t.Errorf("the sign-out link does not carry the app's address; want %s", want)
+	if !strings.HasPrefix(w.Header().Get("Server-Timing"), "app;dur=") {
+		t.Fatalf("Server-Timing %q", w.Header().Get("Server-Timing"))
 	}
 }

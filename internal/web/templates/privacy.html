@@ -1,17 +1,13 @@
 {{define "content"}}
+{{- /* DRAFT, awaiting the owner's approval of the wording (docs/MIGRATION.md). */}}
 <h1>Privacy</h1>
-{{if eq .Site.DataClass "none"}}
-<p>{{.Site.Title}} holds no personal information. The sign-in service records who signs in and when, as it does for every app on this server.</p>
-{{else}}
-<p>Replace this page with the app's privacy policy, written for the people whose information it holds. Keep it in step with design-docs/privacy.md.</p>
-<h2>What the app holds</h2>
-<p>State each kind of information the app holds, and about whom.</p>
+<h2>What caffeine holds</h2>
+<p>Caffeine holds the name each person enters for themselves, their usual drink and the earlier versions of it, and the orders they are in. It also holds the delivery places that people type, with no link to who typed them, and a record of each round of drinks, for the department's statistics.</p>
 <h2>Who can see it</h2>
-<p>State who can see each kind of information.</p>
+<p>Everyone who can open caffeine can see each person's name and usual drink, so that they can add that person to an order. The statistics page shows only totals and your own figures; it never names anyone.</p>
 <h2>Where it is kept</h2>
-<p>State where the information is stored and backed up, and which outside services receive any of it.</p>
+<p>The information is kept in caffeine's database on the department's server, and in that server's backups. Caffeine sends none of it to any other service.</p>
 <h2>How long it is kept</h2>
-<p>State how long each kind of information is kept, including in backups, and how a person can ask for their information to be corrected or deleted.</p>
-{{end}}
-<p>If you have a question about your information, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>
+<p>A person's name, usual drink and drink history are kept until they delete themselves, from the menu under their name. Their rounds then stay in the statistics without their name. A finished order is removed after a day, and a one-off guest is removed with the order they were in.</p>
+{{with .Site.ContactEmail}}<p>If you have a question about your information, you can contact <a href="mailto:{{.}}">{{.}}</a>.</p>{{end}}
 {{end}}

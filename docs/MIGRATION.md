@@ -1,0 +1,114 @@
+# Moving caffeine from Python to Go
+
+The goal is a 1:1 copy of the Python app (`uppertoe/caffeination`, `main` at
+39a4929: about 7,300 lines of Python, 2,800 of templates, 2,450 of CSS and
+780 of JavaScript) on vps-app-template and vps-app-kit v0.9.0. "1:1" means
+the same pages, the same behaviour and the same database, so that the
+cut-over on each server is a change of image rather than a migration of data,
+and rolling back is a change of image too.
+
+The Python source is the reference throughout. A local checkout is at
+`../coffee-rch` (branch `main`); its `tests/` describe the behaviour in detail.
+
+This file is the plan and the record of progress. Each stage ends with a
+parity check that passes or fails, and a stage is done only when it passes.
+
+## What stays the same
+
+- **The database.** The Go app opens the existing SQLite file in place.
+  Migration `0001_init.sql` creates the eight tables (`user`, `saveddrink`,
+  `grouporder`, `orderitem`, `placename`, `round`, `rounddrink`,
+  `drinkchange`) and their indexes exactly as the Python app does, with
+  `IF NOT EXISTS`, so a production database is left as it is. The kit adds
+  `kit_migrations`, which Python never reads.
+- **Stored formats.** Times are SQLAlchemy's naive UTC text,
+  `2006-01-02 15:04:05.000000`; booleans are 0 and 1; ids are what Python
+  makes (`secrets.token_urlsafe(12)`: 16 characters of base64url). The
+  template's RFC 3339 convention does not apply to this database, so that
+  either app can run on it.
+- **Identity.** A visitor is the person their device cookie names, as now.
+  The Go app reads the Python cookies (`coffee_id`, salt `identity`; `join`,
+  salt `join`) once through `device.AcceptItsDangerous` with the old
+  `SECRET_KEY`, and rewrites them as `__Host-coffee` and `__Host-joined`.
+  The gateway's identity is not used to decide who someone is.
+- **Behaviour and copy.** Every page, fragment, status code, `HX-*` header
+  and message is the Python one. Wording changes, if any, come later and
+  separately.
+- **Per-server settings.** `APP_NAME` (such as `caffeine@RCH`), `TAGLINE`,
+  `TIMEZONE`, and, new, `ORGANISATION` and `CONTACT_EMAIL`, which override
+  `brand/brand.yaml`.
+
+## Where the template's rules force a change
+
+| Rule | What caffeine does today | What the Go version does |
+|---|---|---|
+| Every route has an access level | Caddy gives the Caffeine User role, including to the hospital network; `/j/*`, `/static/*`, `/assets/*` and `/site.webmanifest` are open | Gated routes use `access.UserOrNetwork()`; the open paths are `access.Public` with their reasons |
+| No cookies outside the kit | `itsdangerous` cookies through Starlette | `device` cookies, reading the old ones once |
+| No inline JavaScript | Inline Alpine expressions (about 320 attributes), 10 inline `x-data` objects, 6 `<script>` blocks, one `hx-on` | Named `Alpine.data` components in `static/js/`, Alpine's CSP build; JSON moves into `data-` attributes |
+| No inline styles | 43 `style=` attributes | Classes, or values in `data-` attributes applied by a component |
+| No `template.HTML` | `qr_svg` returns markup | The QR code is drawn by a template from a matrix of cells |
+| Third-party files recorded | Pico 2.0.6, htmx 2.0.3, Alpine 3.14 | Pico vendored and recorded; the template's htmx 2.0.11 and Alpine CSP 3.17.5 |
+| `data_class` | Staff names are stored | `personal`, with the privacy page and `design-docs/privacy.md` |
+
+Lessons from the neverdrugs move: give `x-bind:class` an object, never a
+string, or a class the server rendered never comes off; render the final
+state on the server instead of hiding it with `x-cloak`; and test in Firefox
+and Safari as well as Chrome.
+
+## How the Go code is laid out
+
+| Python | Go |
+|---|---|
+| `models.py`, `db.py` | `internal/store`: `models.go` (one struct per table), `times.go`, one file per concern for queries |
+| `drinks.py`, `menu.py` | `internal/menu`: the drink taxonomy, rules, `Normalize`, `FormatDrink`, labels |
+| `identity.py`, `users.py` | `internal/web/identity.go`, `internal/store/users.go` |
+| `orders.py`, `rounds.py` | `internal/orders` |
+| `sharing.py`, `joining.py` | `internal/sharing`, `internal/joining` |
+| `stats*.py` | `internal/stats` |
+| `main.py` | `internal/web/home.go` |
+| `order_routes.py` | `internal/web/orders.go` |
+| `join_page.py` | `internal/web/join.go` |
+| `templates/*.html` | `internal/web/templates/`, same file names |
+| `static/coffee.js`, `stats.js` | `internal/web/static/js/app.js`, `stats.js`, as `Alpine.data` components |
+
+Each area registers its own routes from a function of its own
+(`s.homeRoutes`, `s.orderRoutes`, `s.joinRoutes`, `s.statsRoutes`), so that
+work on one area does not touch another's files.
+
+## How parity is proved
+
+1. **A fixture database.** `tools/parity/make_fixture.py` builds a database
+   through the Python app's own code: a roster with every kind of drink, open,
+   shared and advance orders, guests, rounds and drink history, with fixed
+   ids. Production copies are used as well once they are available.
+2. **The same cookie for both apps.** Because the Go app reads the Python
+   cookies, `tools/parity` signs one `coffee_id` cookie per person and sends
+   it to both. Both apps then serve the same person.
+3. **Pages.** `tools/parity/pagediff.py` (from neverdrugs-go) fetches every
+   page and fragment from both apps, as several people, on copies of the same
+   database, and compares the visible text exactly and the structure after
+   removing what the CSP rules change (`x-*`, `:`, `@`, `style`, `nonce`,
+   `data-*`).
+4. **Writes.** `tools/parity/scenarios.py` replays the same sequences of
+   requests against both apps on copies of the same database, and compares
+   each response, its status and `HX-*` headers, and the database afterwards,
+   with times normalised.
+5. **Behaviour.** The Python tests are translated alongside the code they
+   cover.
+
+## Stages
+
+| # | Stage | Ports | Parity check |
+|---|---|---|---|
+| 0 | Foundations | schema, store, settings, identity and cookies, layout and static files, the menu | Store reads match Python's on the fixture; the menu's `normalize` and `format_drink` match Python's over every combination; a Python cookie opens the Go app as the same person |
+| 1 | Home and people | `/`, onboarding, `/me/*`, `/people*`, `/logout`, the manifest and service worker | Page and write parity on the fixture |
+| 2 | Orders | `/order*`, `/orders*`, the till summary, advance orders, rounds | Page and write parity |
+| 3 | Sharing and joining | `/order/share*`, `/join*`, `/j/*`, join codes, places, QR codes | Page and write parity, including the old `join` cookie |
+| 4 | Statistics | `/stats*` | Page parity, with the random draws seeded the same |
+| 5 | The browser | every page under the CSP in Firefox, Safari and Chrome, at phone width | `e2e/browser_check.py` passes; screenshots compared by eye |
+| 6 | Cut-over | image, `deploy/apps/caffeine/`, both server repos | Each server serves its own database from Go, with no difference reported for a week |
+
+## Progress
+
+- 2026-12-02: repository created from vps-app-template; kit v0.9.0; this plan
+  written.
