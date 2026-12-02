@@ -144,7 +144,7 @@ def ids(db: str, uid: str | None) -> dict[str, str]:  # noqa: F811
     # Someone in this person's everyday order, added from the roster.
     line = _q(db, "SELECT i.target_user_id FROM orderitem i JOIN grouporder g ON g.id = i.order_id "
                   "JOIN user u ON u.id = i.target_user_id WHERE g.owner_id = ? AND g.kind = 'everyday' "
-                  "AND g.status = 'open' AND u.one_off = 0 AND i.joined_by IS NULL "
+                  "AND g.status IN ('open','ordered','on_the_way') AND u.one_off = 0 AND i.joined_by IS NULL "
                   "ORDER BY i.added_at LIMIT 1", uid or "")
     out["in_order"] = line[0][0] if line else "nobody"
     # Someone inactive, for the collapsed group.
@@ -198,6 +198,8 @@ SCENARIOS += [
         ("GET", "/me/header", None, HX),
         ("POST", "/me/rename", {"display_name": "{other_name}"}, HX),
         ("POST", "/me/rename", {"display_name": ""}, HX),
+        ("POST", "/me/rename", {"display_name": "  "}, HX),
+        ("POST", "/me/rename", {}, HX),
     ]},
     {"name": "logout", "steps": [
         ("POST", "/logout", {}, HX),

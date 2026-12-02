@@ -3,51 +3,191 @@
 # Keep comments free of braces: the server's route renderer counts them.
 # scaffold-app-label: "Caffeine"
 caffeine.{$DOMAIN} {
-	# GET /site.webmanifest: public (the installable app's manifest)
-	@r1 path /site.webmanifest
+	# POST /order/code/replace: role user or network
+	@r1 path /order/code/replace
 	handle @r1 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /order/joins/extend: role user or network
+	@r2 path /order/joins/extend
+	handle @r2 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /order/joins/close: role user or network
+	@r3 path /order/joins/close
+	handle @r3 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /order/share/panel: role user or network
+	@r4 path /order/share/panel
+	handle @r4 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /order/share/stop: role user or network
+	@r5 path /order/share/stop
+	handle @r5 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /site.webmanifest: public (the installable app's manifest)
+	@r6 path /site.webmanifest
+	handle @r6 {
 		# scaffold-lint: open-path -- /site.webmanifest: the installable app's manifest
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}
 	}
+	# GET /me/drink/edit: role user or network
+	@r7 path /me/drink/edit
+	handle @r7 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /order/closing: role user or network
+	@r8 path /order/closing
+	handle @r8 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /me/name/edit: role user or network
+	@r9 path /me/name/edit
+	handle @r9 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /order/status: role user or network
+	@r10 path /order/status
+	handle @r10 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /order/clear: role user or network
+	@r11 path /order/clear
+	handle @r11 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /order/share, POST /order/share: role user or network
+	@r12 path /order/share
+	handle @r12 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /order/live: role user or network
+	@r13 path /order/live
+	handle @r13 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /orders/new: role user or network
+	@r14 path /orders/new
+	handle @r14 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /me/delete, POST /me/delete: role user or network
+	@r15 path /me/delete
+	handle @r15 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /me/header: role user or network
+	@r16 path /me/header
+	handle @r16 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /me/rename: role user or network
+	@r17 path /me/rename
+	handle @r17 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /order/cap: role user or network
+	@r18 path /order/cap
+	handle @r18 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /me/drink, POST /me/drink: role user or network
+	@r19 path /me/drink
+	handle @r19 {
+		import role "caffeine" "user" caffeine:8080
+	}
 	# GET /healthz: public (container health check)
-	@r2 path /healthz
-	handle @r2 {
+	@r20 path /healthz
+	handle @r20 {
 		# scaffold-lint: open-path -- /healthz: container health check
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}
 	}
+	# POST /me/name: role user or network
+	@r21 path /me/name
+	handle @r21 {
+		import role "caffeine" "user" caffeine:8080
+	}
 	# GET /privacy: public (the privacy policy)
-	@r3 path /privacy
-	handle @r3 {
+	@r22 path /privacy
+	handle @r22 {
 		# scaffold-lint: open-path -- /privacy: the privacy policy
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}
 	}
+	# POST /logout: role user or network
+	@r23 path /logout
+	handle @r23 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /orders: role user or network
+	@r24 path /orders
+	handle @r24 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /people: role user or network
+	@r25 path /people
+	handle @r25 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /order: role user or network
+	@r26 path /order
+	handle @r26 {
+		import role "caffeine" "user" caffeine:8080
+	}
 	# GET /sw.js: role user or network
-	@r4 path /sw.js
-	handle @r4 {
+	@r27 path /sw.js
+	handle @r27 {
 		import role "caffeine" "user" caffeine:8080
 	}
 	# GET /<$>: role user or network
-	@r5 path /
-	handle @r5 {
+	@r28 path /
+	handle @r28 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /onboard/claim/<user_id>: role user or network
+	@r29 path /onboard/claim/*
+	handle @r29 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /order/remove/<target_id>: role user or network
+	@r30 path /order/remove/*
+	handle @r30 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /order/add/<target_id>: role user or network
+	@r31 path /order/add/*
+	handle @r31 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /orders/<order_id>, POST /orders/<order_id>/add/<target_id>, POST /orders/<order_id>/cap, POST /orders/<order_id>/clear, POST /orders/<order_id>/closing, POST /orders/<order_id>/code/replace, GET /orders/<order_id>/delete, POST /orders/<order_id>/joins/close, POST /orders/<order_id>/joins/extend, GET /orders/<order_id>/live, POST /orders/<order_id>/remove/<target_id>, GET /orders/<order_id>/share/panel, POST /orders/<order_id>/status: role user or network
+	@r32 path /orders/*
+	handle @r32 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# POST /people/<person_id>/drink, GET /people/<person_id>/edit: role user or network
+	@r33 path /people/*
+	handle @r33 {
 		import role "caffeine" "user" caffeine:8080
 	}
 	# GET /static/: public (stylesheets, scripts, fonts and images)
-	@r6 path /static /static/*
-	handle @r6 {
+	@r34 path /static /static/*
+	handle @r34 {
 		# scaffold-lint: open-path -- /static /static/*: stylesheets, scripts, fonts and images
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}
 	}
 	# GET /brand/: public (logo and icons)
-	@r7 path /brand /brand/*
-	handle @r7 {
+	@r35 path /brand /brand/*
+	handle @r35 {
 		# scaffold-lint: open-path -- /brand /brand/*: logo and icons
 		reverse_proxy caffeine:8080 {
 			import strip_public

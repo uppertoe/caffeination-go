@@ -148,6 +148,8 @@ func (s *Server) renderPartial(w http.ResponseWriter, r *http.Request, status in
 
 // renderString renders a partial to a string, for a response that joins
 // several, or sends one in a header.
+//
+//lint:ignore U1000 used from Stage 3 of docs/MIGRATION.md
 func (s *Server) renderString(r *http.Request, name string, data any) (string, error) {
 	var buf bytes.Buffer
 	err := s.pages.byName["_partials"].ExecuteTemplate(&buf, name, s.newView(r, data))

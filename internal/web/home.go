@@ -153,7 +153,18 @@ func (s *Server) claim(w http.ResponseWriter, r *http.Request) {
 }
 
 // formName is the display_name field, trimmed as Python's str.strip() does.
-func formName(r *http.Request) string { return menu.Strip(r.PostFormValue("display_name")) }
+// A form without it, or with it empty, is refused as FastAPI refused a
+// missing required field; ok is false when it has answered.
+func formName(w http.ResponseWriter, r *http.Request) (string, bool) {
+	raw := r.PostFormValue("display_name")
+	if raw == "" {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		_, _ = w.Write([]byte(`{"detail":[{"type":"missing","loc":["body","display_name"],"msg":"Field required","input":null}]}`))
+		return "", false
+	}
+	return menu.Strip(raw), true
+}
 
 func validName(name string) bool { n := menu.Len(name); return n >= 1 && n <= 40 }
 
@@ -167,7 +178,10 @@ func (s *Server) setName(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	name := formName(r)
+	name, ok := formName(w, r)
+	if !ok {
+		return
+	}
 	if !validName(name) {
 		data, err := s.onboard(ctx)
 		if err != nil {
@@ -259,7 +273,10 @@ func (s *Server) rename(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	name := formName(r)
+	name, ok := formName(w, r)
+	if !ok {
+		return
+	}
 	if !validName(name) {
 		s.renderPartial(w, r, http.StatusUnprocessableEntity, "_name_edit.html", nameEditData{name, nameLengthError})
 		return
