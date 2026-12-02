@@ -411,7 +411,7 @@ func (s *Server) shareSubmit(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if o.Status != store.StatusOpen {
+		if o == nil || o.Status != store.StatusOpen {
 			// A stale form: an order already placed cannot be shared again.
 			stale = true
 			return nil

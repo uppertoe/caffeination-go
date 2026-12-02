@@ -123,3 +123,9 @@ work on one area does not touch another's files.
   `joining.py` apart from the signed join cookie, so Stage 3 adds only the
   joiner's pages. Rebuild the fixture just before a parity run: the edit
   window checks depend on how long ago it was made.
+- 2026-12-02: Stages 1, 2 and 4 merged into main. Two departures from Python
+  that kitgate found: editing an unknown person's drink answers 404, not 403
+  (an app 403 reads to kitgate as the router refusing), and a visitor who has
+  not named themselves gets no order on sharing or opting out, where Python
+  made one naming no one (foreign keys now refuse it). Template functions are
+  registered through `addFunc`, which stops start-up on a duplicate name.
