@@ -2449,3 +2449,14 @@ html.band-gone .advance-strip { transform: none; visibility: visible; }
 .share-head dialog { font-weight: normal; }
 .stop-effects { margin: 0 0 0.6rem; padding-left: 1.2rem; }
 .stop-effects li { margin-bottom: 0.3rem; list-style: disc; }
+
+/* Statistics: what the Python templates set in style attributes, which
+   the Content Security Policy refuses. Each section's colour is named by
+   data-sc, and the groove of the bean glyph by data-bean-groove; the
+   continuous values (bar widths, positions) are set by static/js/stats.js. */
+.story[data-sc="1"] { --sc: var(--c1); }
+.story[data-sc="2"] { --sc: var(--c2); }
+.story[data-sc="3"] { --sc: var(--c3); }
+.story[data-sc="4"] { --sc: var(--c4); }
+.story[data-sc="5"] { --sc: var(--c5); }
+#bean [data-bean-groove] { stroke: var(--card-bg); }

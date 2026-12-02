@@ -11,43 +11,58 @@ caffeine.{$DOMAIN} {
 			import strip_public
 		}
 	}
-	# GET /healthz: public (container health check)
-	@r2 path /healthz
+	# GET /stats/randomise: role user or network
+	@r2 path /stats/randomise
 	handle @r2 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /stats/unusual: role user or network
+	@r3 path /stats/unusual
+	handle @r3 {
+		import role "caffeine" "user" caffeine:8080
+	}
+	# GET /healthz: public (container health check)
+	@r4 path /healthz
+	handle @r4 {
 		# scaffold-lint: open-path -- /healthz: container health check
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}
 	}
 	# GET /privacy: public (the privacy policy)
-	@r3 path /privacy
-	handle @r3 {
+	@r5 path /privacy
+	handle @r5 {
 		# scaffold-lint: open-path -- /privacy: the privacy policy
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}
 	}
+	# GET /stats: role user or network
+	@r6 path /stats
+	handle @r6 {
+		import role "caffeine" "user" caffeine:8080
+	}
 	# GET /sw.js: role user or network
-	@r4 path /sw.js
-	handle @r4 {
+	@r7 path /sw.js
+	handle @r7 {
 		import role "caffeine" "user" caffeine:8080
 	}
 	# GET /<$>: role user or network
-	@r5 path /
-	handle @r5 {
+	@r8 path /
+	handle @r8 {
 		import role "caffeine" "user" caffeine:8080
 	}
 	# GET /static/: public (stylesheets, scripts, fonts and images)
-	@r6 path /static /static/*
-	handle @r6 {
+	@r9 path /static /static/*
+	handle @r9 {
 		# scaffold-lint: open-path -- /static /static/*: stylesheets, scripts, fonts and images
 		reverse_proxy caffeine:8080 {
 			import strip_public
 		}
 	}
 	# GET /brand/: public (logo and icons)
-	@r7 path /brand /brand/*
-	handle @r7 {
+	@r10 path /brand /brand/*
+	handle @r10 {
 		# scaffold-lint: open-path -- /brand /brand/*: logo and icons
 		reverse_proxy caffeine:8080 {
 			import strip_public
