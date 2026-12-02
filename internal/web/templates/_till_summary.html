@@ -1,0 +1,41 @@
+{{- /* The till-ready summary, the other article an Add re-renders out of
+   band. On a phone or tablet it is a sheet that slides up from the order
+   bar at the foot of the screen; on a wide screen it sits in the page. */ -}}
+{{with .Data}}
+<article id="till-summary"{{if .OOB}} hx-swap-oob="true"{{end}}
+  x-data="tillSummary"
+  x-bind:class="sheetClass"
+  x-on:keydown.escape.window="close">
+  <header><h2>This order:</h2></header>
+  {{- /* Shown by app.js while order changes are waiting for the server, so
+     outside the branches: the first add can be the unsaved one. */}}
+  <p class="save-note unsaved-note">This order has changes that have not been saved yet. The summary will update once they are.</p>
+  <p class="save-note failed-note">Your recent changes could not be saved. Please try again.</p>
+  {{- if .TillLines}}
+    <textarea
+      readonly
+      rows="{{len .TillLines}}"
+      x-ref="tillText"
+    >{{join .TillLines "\n"}}</textarea>
+    <button
+      type="button"
+      x-on:click="copy"
+    >
+      <span x-show="notCopied">Copy this order</span>
+      <span x-show="copied" x-cloak>Copied ✓</span>
+    </button>
+    {{- /* Phone sheet only: back to the list of people, to add or remove. */}}
+    <a href="#order-list" class="sheet-change" x-on:click="close">Change this order</a>
+  {{- else}}
+    <p><em>Your order is empty.</em></p>
+  {{- end}}
+  <p class="stats-note">Anonymised data on coffee orders are available on the <a href="/stats">statistics page</a>.</p>
+  {{- if .DrinkCount}}
+  <div class="sheet-scrim" x-show="open" x-cloak x-on:click="close"></div>
+  <button type="button" class="order-bar" x-on:click="toggle" x-bind:aria-expanded="expanded" aria-controls="till-summary">
+    <span>{{with .AdvanceName}}{{.}}:{{else}}This order:{{end}} <strong>{{.DrinkCount}} {{if eq .DrinkCount 1}}drink{{else}}drinks{{end}}</strong></span>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6" /></svg>
+  </button>
+  {{- end}}
+</article>
+{{end}}

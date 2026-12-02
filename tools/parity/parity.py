@@ -18,6 +18,9 @@ scenarios  replays each sequence in checks.py's SCENARIOS against both apps,
            above, and then the two databases, with the ids the apps made at
            random matched up in order and times left out.
 
+Both apps are told they are served at ORIGIN (the Python app through the
+Host header, the Go app through PUBLIC_URL), so the join links match.
+
 Exit status 1 when anything differs. Normalisation, applied to both sides:
 - the attributes the CSP rules change are dropped: x-*, :*, @*, hx-on*,
   style, nonce and data-*;
@@ -48,8 +51,13 @@ from http.cookiejar import CookieJar
 HERE = os.path.dirname(os.path.abspath(__file__))
 GO_REPO = os.path.dirname(os.path.dirname(HERE))
 SECRET = "parity-secret-key-that-is-long-enough-0123456789"
-# PARITY_PORTS="8811 8812" moves the two apps, so that two runs can share a machine.
-PY_PORT, GO_PORT = (int(p) for p in os.environ.get("PARITY_PORTS", "8801 8802").split())
+# PARITY_PORTS="8811 8812" (or "8811,8812") moves the two apps, so that two
+# runs can share a machine.
+PY_PORT, GO_PORT = (int(p) for p in os.environ.get("PARITY_PORTS", "8801 8802").replace(",", " ").split())
+# The address both apps believe they are served at. Pages that show it (the
+# join link and its QR code) then match: the Python app reads it from the
+# Host header, the Go app from PUBLIC_URL.
+ORIGIN = "http://localhost:8800"
 
 # ---------------------------------------------------------------- normalising
 
@@ -64,8 +72,9 @@ def ws(s: str) -> str:
 
 
 class Normaliser(HTMLParser):
-    def __init__(self):
+    def __init__(self, mask_qr: bool = False):
         super().__init__(convert_charrefs=True)
+        self.mask_qr = mask_qr
         self.text: list[str] = []
         self.tags: list[str] = []
         self.skip = 0  # depth inside a skipped element
@@ -90,6 +99,8 @@ class Normaliser(HTMLParser):
                 value = " ".join(sorted(value.split()))
             if a.get("name") == "htmx-config" and name == "content":
                 value = "HTMX-CONFIG"  # the Go app adds the template's security settings
+            if self.mask_qr and tag == "path" and name == "d" and "qrline" in (a.get("class") or ""):
+                value = "QR"  # drawn from a join code each app made at random
             m = ASSET.match(value)
             if m:
                 value = "ASSET:" + m.group(1)
@@ -119,8 +130,8 @@ class Normaliser(HTMLParser):
             self.text.append(t)
 
 
-def normalise(html: str) -> tuple[list[str], list[str]]:
-    n = Normaliser()
+def normalise(html: str, mask_qr: bool = False) -> tuple[list[str], list[str]]:
+    n = Normaliser(mask_qr)
     n.feed(html)
     n.close()
     return n.text, n.tags
@@ -151,7 +162,7 @@ class App:
                    "--port", str(self.port)]
             cwd = py_repo
         else:
-            env.update(SQLITE_PATH=self.db, SNAPSHOT_PATH=self.db + ".snapshot", PUBLIC_URL=self.base,
+            env.update(SQLITE_PATH=self.db, SNAPSHOT_PATH=self.db + ".snapshot", PUBLIC_URL=ORIGIN,
                        LISTEN_ADDR=f"127.0.0.1:{self.port}", LEGACY_SECRET_KEY=SECRET,
                        DEVICE_KEY="parity-device-key-0123456789abcdef", APP_NAME="caffeine@RCH")
             cmd = [os.path.join(GO_REPO, "bin", "caffeine-parity")]
@@ -187,9 +198,9 @@ class Client:
 
     def send(self, method: str, path: str, form: dict | None = None, headers: dict | None = None):
         data = None
-        h = {"Remote-Roles": "user", **(headers or {})}
+        h = {"Remote-Roles": "user", "Host": ORIGIN.split("//", 1)[1], **(headers or {})}
         if method != "GET":
-            h["Origin"] = self.app.base
+            h["Origin"] = ORIGIN
             data = urllib.parse.urlencode(form or {}, doseq=True).encode()
             h["Content-Type"] = "application/x-www-form-urlencoded"
         req = urllib.request.Request(self.app.base + path, data=data, method=method, headers=h)
@@ -201,24 +212,30 @@ class Client:
             status, body, hdrs = r.status, r.read(), r.headers
         except urllib.error.HTTPError as e:
             status, body, hdrs = e.code, e.read(), e.headers
-        hx = {k: v for k, v in hdrs.items() if k.lower().startswith("hx-")}
+        # Header names are compared in lower case: Starlette sends them so,
+        # Go in canonical form.
+        hx = {k.lower(): v for k, v in hdrs.items() if k.lower().startswith("hx-")}
         if "Location" in hdrs:
-            hx["Location"] = hdrs["Location"]
+            hx["location"] = hdrs["Location"]
         return status, body.decode("utf-8", "replace"), hx
 
 
 # ---------------------------------------------------------------- comparing
 
 
-def compare(label: str, a, b) -> list[str]:
-    """a and b are (status, body, headers) from Python and Go."""
+def compare(label: str, a, b, made: bool = False) -> list[str]:
+    """a and b are (status, body, headers) from Python and Go. made is set
+    when the apps have made values at random (see matched), so the poll's
+    fingerprint and the QR code, which are drawn from them, are not compared."""
     problems = []
+    if made:
+        a, b = (a[0], LIVE_V.sub("live?v=V", a[1]), a[2]), (b[0], LIVE_V.sub("live?v=V", b[1]), b[2])
     if a[0] != b[0]:
         problems.append(f"status {a[0]} (python) != {b[0]} (go)")
     if a[2] != b[2]:
         problems.append(f"headers {a[2]} (python) != {b[2]} (go)")
-    ta, sa = normalise(a[1])
-    tb, sb = normalise(b[1])
+    ta, sa = normalise(a[1], made)
+    tb, sb = normalise(b[1], made)
     if ta != tb:
         diff = "\n".join(list(difflib.unified_diff(ta, tb, "python", "go", lineterm="", n=1))[:40])
         problems.append("text differs:\n" + diff)
@@ -271,6 +288,37 @@ def match_ids(before: dict, a: dict, b: dict) -> dict:
     new_b = [u for u in b.get("user", []) if u["id"] not in old]
     key = lambda u: (u.get("display_name") or "", u.get("created_by") or "")  # noqa: E731
     return {ub["id"]: ua["id"] for ua, ub in zip(sorted(new_a, key=key), sorted(new_b, key=key))}
+
+
+CODE_LETTERS = "BCDFGHJKMNPQRSTVWXZ"
+LIVE_V = re.compile(r"live\?v=[0-9a-f]{12}")
+
+
+def match_codes(a: dict, b: dict) -> dict:
+    """Map each join code the Go app made to the one Python made for the
+    same order (orders are numbered alike in both)."""
+    out = {}
+    by_id = {o["id"]: o for o in a.get("grouporder", [])}
+    for o in b.get("grouporder", []):
+        p = by_id.get(o["id"])
+        for col in ("code", "previous_code"):
+            if p and o.get(col) and p.get(col) and o[col] != p[col]:
+                out[o[col]] = p[col]
+    return out
+
+
+def matched(resp, ids: dict, codes: dict):
+    """The Go app's response with the values it made at random (new user
+    ids and join codes, in each form a page shows a code) replaced by the
+    ones Python made in their place."""
+    status, body, headers = resp
+    pairs = list(ids.items())
+    for g, p in codes.items():
+        pairs += [(g, p), (f"{g[:3]} {g[3:]}", f"{p[:3]} {p[3:]}"), (" ".join(g), " ".join(p))]
+    for g, p in pairs:
+        body = body.replace(g, p)
+        headers = {k: v.replace(g, p) for k, v in headers.items()}
+    return status, body, headers
 
 
 def remap(d: dict, ids: dict) -> dict:
@@ -339,17 +387,22 @@ def run_scenarios(py_repo: str, db: str, only: list[str]) -> bool:
             continue
         work, (py, go) = started(py_repo, db)
         try:
-            uid = checks.person(db, sc.get("as", "a roster person"))
+            uid = checks.person(db, sc.get("as", "roster"))
             ca, cb = Client(py, uid), Client(go, uid)
             for i, step in enumerate(sc["steps"]):
-                method, path = step[0], step[1].format(**checks.ids(db, uid))
-                form = step[2] if len(step) > 2 else None
-                headers = step[3] if len(step) > 3 else None
+                values = checks.ids(db, uid)
+                method, path = step[0], step[1].format(**values)
+                # Form and header values may use the same names as the path.
+                form = {k: v.format(**values) for k, v in step[2].items()} if len(step) > 2 and step[2] else None
+                headers = {k: v.format(**values) for k, v in step[3].items()} if len(step) > 3 and step[3] else None
                 a = ca.send(method, path, form, headers)
                 b = cb.send(method, path, form, headers)
-                ok &= report(f"{sc['name']} step {i + 1}: {method} {path}", compare(path, a, b))
+                da, db_ = dump(py.db), dump(go.db)
+                ids, codes = match_ids(before, da, db_), match_codes(da, db_)
+                ok &= report(f"{sc['name']} step {i + 1}: {method} {path}",
+                             compare(path, a, matched(b, ids, codes), made=bool(ids or codes)))
             da, db_ = dump(py.db), dump(go.db)
-            ids = match_ids(before, da, db_)
+            ids = {**match_ids(before, da, db_), **match_codes(da, db_)}
             ra, rb = remap(da, {}), remap(db_, ids)
             probs = []
             for t in sorted(set(ra) | set(rb)):

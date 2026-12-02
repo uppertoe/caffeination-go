@@ -1,0 +1,9 @@
+{{- /* Inside the Delete dialog of the dashboard header (GET /me/delete): the
+   person, their drink and the open orders they would leave. */ -}}
+<header><strong>Delete {{.Data.Name}}?</strong></header>
+{{template "person_card" (dict "Name" .Data.Name "Drink" .Data.Drink "NewDrink" "" "Extra" .Data.Extra)}}
+<p>It can't be undone.</p>
+<footer>
+  <button type="button" class="secondary outline" x-on:click="cancelDelete">Cancel</button>
+  <button type="button" class="danger-solid" hx-post="/me/delete" hx-target="#app" hx-swap="innerHTML">Delete</button>
+</footer>

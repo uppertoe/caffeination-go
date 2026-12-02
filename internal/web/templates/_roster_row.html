@@ -1,0 +1,22 @@
+{{- /* One roster row: P is an orders.RosterEntry, Inactive marks the
+   collapsed inactive group. Someone already in the order stays in place,
+   shown selected with a Remove button. The button swaps just this row (htmx
+   reports its id as HX-Target); the order list and till summary come back
+   out of band. An inactive row starts hidden (x-cloak), so the collapsed
+   group never shows while the page loads. */ -}}
+<li id="roster-{{.P.ID}}"{{if .RowOOB}} hx-swap-oob="true"{{end}}{{if .Inactive}} x-cloak{{end}}
+    class="{{if .Inactive}}inactive-row{{end}}{{if .P.InOrder}} is-selected{{end}}"
+    x-roster-match data-name="{{.P.DisplayName}}">
+  <span class="who"><svg class="tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span class="who-text"><strong>{{.P.DisplayName}}</strong> — {{.P.Line}}{{if .Inactive}} <small class="tag">inactive</small>{{end}}</span></span>
+  <span class="row-actions">
+    {{- if .P.InOrder}}
+    <button type="button" class="secondary outline row-action"
+      hx-post="{{.OB}}/remove/{{.P.ID}}" hx-target="closest li" hx-swap="outerHTML"
+      aria-label="Remove {{.P.DisplayName}} from the order">Remove</button>
+    {{- else}}
+    <button type="button" class="row-action"
+      hx-post="{{.OB}}/add/{{.P.ID}}" hx-target="closest li" hx-swap="outerHTML"
+      aria-label="Add {{.P.DisplayName}} to the order">Add</button>
+    {{- end}}
+  </span>
+</li>

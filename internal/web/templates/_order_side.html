@@ -1,0 +1,67 @@
+{{- /* The right-hand column on a wide screen: sharing and the advance orders
+   above the roster. A separate element from #order-section so that each
+   column is one element; responses that re-render the section bring it
+   back out of band (_order_section.html). Its buttons target the section. */ -}}
+{{with .Data}}
+<div id="order-side" class="order-side"{{if .SideOOB}} hx-swap-oob="true"{{end}}
+  hx-target="#order-section" hx-swap="outerHTML">
+  {{template "_share_panel.html" $}}
+  {{if not .OrderID}}{{template "_advance_orders.html" $}}{{end}}
+
+  {{- /* The roster's names mirror the rows, for "No matches" and the
+     inactive count. Adding someone selects their row rather than removing
+     it, so the lists never change between re-renders. */}}
+  <article id="roster-picker" x-data="rosterPicker" data-names="{{json .RosterNames}}" data-inactive="{{json .InactiveNames}}">
+    <header><h2>{{with .AdvanceName}}Add to the {{.}} order{{else}}Add to your order{{end}}</h2></header>
+    <button type="button" class="secondary outline add-new-btn" x-on:click="openNewPerson">Add a person or a one-off order</button>
+    {{- if and (not .Roster) (not .RosterInactive)}}
+      <p><em>No one else has saved a drink yet.</em></p>
+    {{- else}}
+      <label>
+        <input
+          id="roster-filter"
+          type="search"
+          placeholder="Filter by name..."
+          autocomplete="off"
+          enterkeyhint="done"
+          x-model="q"
+          aria-label="Filter roster"
+        />
+      </label>
+      <div
+        class="scroll-shadow"
+        x-data="scrollShadow"
+        x-effect="refresh"
+        x-on:resize.window="update"
+        x-bind:class="shadowClass"
+      >
+        <ul class="roster-list" x-ref="list" x-keyboard-fit x-on:scroll="update">
+          {{- range .Roster}}{{template "_roster_row.html" (dict "P" . "Inactive" false "RowOOB" false "OB" $.Data.OB)}}{{end}}
+          {{- if .RosterInactive}}
+          {{- /* Collapsed by default; typing in the filter searches them too. */}}
+          <li class="roster-expand" x-show="showExpand">
+            <button
+              type="button"
+              class="secondary outline row-action"
+              x-on:click="expand"
+            >Show <span x-text="inactiveCount">{{len .RosterInactive}}</span> inactive
+              <span x-text="inactiveNoun">{{if eq (len .RosterInactive) 1}}person{{else}}people{{end}}</span></button>
+          </li>
+          {{- range .RosterInactive}}{{template "_roster_row.html" (dict "P" . "Inactive" true "RowOOB" false "OB" $.Data.OB)}}{{end}}
+          {{- end}}
+        </ul>
+        <button
+          type="button"
+          class="scroll-more"
+          tabindex="-1"
+          aria-hidden="true"
+          x-on:click="scrollMore"
+        >scroll for more &#9662;</button>
+      </div>
+      <p x-show="noMatches" x-cloak class="muted">
+        <small>No matches for &ldquo;<span x-text="q"></span>&rdquo;.</small>
+      </p>
+    {{- end}}
+  </article>
+  </div>
+{{end}}

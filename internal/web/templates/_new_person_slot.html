@@ -1,0 +1,100 @@
+{{- /* Inner content of <section id="new-person-slot">: the form that
+   creates a person and their drink, in a dialog opened from the roster
+   card. It posts to /people, which re-renders this slot and fires
+   order-refresh. */ -}}
+{{with .Data}}
+<div
+  class="new-person"
+  x-data="newPerson"
+  data-rules="{{rules_json}}"
+  data-initial="{{json .Initial}}"
+  data-existing="{{json .Existing}}"
+  data-open="{{if .Open}}true{{end}}"
+  data-name="{{.SubmittedName}}"
+  data-one-off="{{if .SubmittedOneOff}}true{{end}}"
+  data-order-base="{{.AddBase}}"
+  x-on:open-new-person.window="show"
+  x-on:keydown.escape.window="close"
+>
+  {{- /* The form opens over the page, from the button in the roster card
+     (which dispatches open-new-person), so opening it never moves the
+     layout and its buttons stay pinned in view at the foot of the dialog. */}}
+  <dialog x-bind:open="open" class="new-person-dialog" x-on:click.self="close">
+  <article>
+  <header><h2>Add someone to the order</h2></header>
+
+  <p class="muted">
+    <small>Add a new colleague and their usual drink to the roster, or make
+    a one-off order for a guest or for a colleague who wants something
+    different today.</small>
+  </p>
+
+  <form
+    hx-post="/people"
+    hx-target="#new-person-slot"
+    hx-swap="innerHTML"
+  >
+    {{if .Error}}<p role="alert" class="form-error"><small>{{.Error}}</small></p>{{end}}
+    {{if .OrderID}}<input type="hidden" name="order_id" value="{{.OrderID}}">{{end}}
+
+    <label>
+      Their name
+      <input
+        type="text"
+        name="display_name"
+        maxlength="40"
+        autocomplete="off"
+        placeholder="e.g. Priya"
+        x-model="name"
+        x-bind:aria-invalid="ariaInvalid"
+      />
+    </label>
+    {{- /* A name already on the list: most likely that person was meant, so
+       they can be added as they are. Saving stays off until the name is
+       changed or the order made a one-off. */}}
+    <div x-show="nameTaken" x-cloak class="taken-person">
+      <ul class="share-cells person-card">
+        <li>{{template "icon" "person"}}<span x-text="takenName"></span></li>
+        <li x-bind:class="takenDrinkClass">{{template "icon" "cup"}}<span x-text="takenDrink"></span></li>
+      </ul>
+      <button type="button" class="secondary"
+        x-on:click="addTaken"
+        x-text="addTakenLabel"></button>
+    </div>
+
+    <label class="oneoff-toggle">
+      <input type="checkbox" name="one_off" value="1" x-model="oneOff" />
+      One-off order, for this round only
+    </label>
+    <p class="muted" x-show="oneOff" x-cloak>
+      <small>A one-round order that isn&rsquo;t saved to the roster.
+      Duplicate names are fine, so someone on the roster can still order
+      something different from their usual.</small>
+    </p>
+
+    {{template "_drink_fields.html" .}}
+
+    {{- /* One-offs never join the shared roster, so the consent note only
+       applies when a persistent person is saved. */}}
+    <p class="muted consent-note" x-show="notOneOff">
+      <small>Please make sure this colleague is happy for their name and
+      usual drink to be saved to the roster.</small>
+    </p>
+
+    <div class="grid dialog-actions">
+      <button type="submit" x-bind:disabled="nameTaken">
+        Save and add to the order
+      </button>
+      <button
+        type="button"
+        class="secondary outline"
+        x-on:click="close"
+      >
+        Cancel
+      </button>
+    </div>
+  </form>
+  </article>
+  </dialog>
+</div>
+{{end}}

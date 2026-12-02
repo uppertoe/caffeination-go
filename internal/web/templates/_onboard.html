@@ -1,0 +1,100 @@
+{{- /* Onboarding: find yourself on the list or name yourself. The list is
+   rendered by the onboard component (app.js) from data-users. Choosing a
+   name signs this device in as that person, so the person and their drink
+   are shown first; a name typed in full that is already on the list opens
+   the same card (Confirm, from POST /me/name). */ -}}
+{{with .Data}}
+<article
+  class="onboard-card"
+  x-data="onboard"
+  data-users="{{json .NamedUsers}}"
+  data-query="{{.Submitted}}"
+  data-confirm="{{json .Confirm}}"
+  x-on:keydown.escape.window="cancel"
+>
+  <header>
+    <h1>Welcome to {{$.Site.AppName}}</h1>
+    <p>Find yourself on the list, or type a new name to add yourself.</p>
+  </header>
+
+  {{if .Error}}<p role="alert" class="form-error"><small>{{.Error}}</small></p>{{end}}
+
+  <label>
+    <input
+      id="onboard-filter"
+      type="search"
+      placeholder="Type your name..."
+      autocomplete="off"
+      autofocus
+      x-model="query"
+    />
+  </label>
+
+  <div
+    class="scroll-shadow"
+    x-show="hasResults"
+    x-cloak
+    x-data="scrollShadow"
+    x-effect="refresh"
+    x-on:resize.window="update"
+    x-bind:class="shadowClass"
+  >
+    <ul class="onboard-list" x-ref="list" x-keyboard-fit x-on:scroll="update">
+      <template x-for="u in filtered" x-bind:key="u.id">
+        <li>
+          <span class="who"><strong x-text="u.display_name"></strong><span x-text="u.suffix"></span></span>
+          <span class="row-actions">
+            <button type="button" class="row-action" x-on:click="choose(u)">That&apos;s me</button>
+          </span>
+        </li>
+      </template>
+    </ul>
+    <button
+      type="button"
+      class="scroll-more"
+      tabindex="-1"
+      aria-hidden="true"
+      x-on:click="scrollMore"
+    >scroll for more &#9662;</button>
+  </div>
+
+  <p x-show="noMatches" x-cloak class="muted">
+    <small>No matches for &ldquo;<span x-text="q"></span>&rdquo;.</small>
+  </p>
+
+  <form
+    x-show="canCreate"
+    x-cloak
+    hx-post="/me/name"
+    hx-target="#app"
+    hx-swap="innerHTML"
+  >
+    <input type="hidden" name="display_name" x-bind:value="q" />
+    <button type="submit">
+      Create new: &ldquo;<span x-text="q"></span>&rdquo;
+    </button>
+    <p class="muted">
+      <small>This adds you to the shared coffee list — others can see the
+      name and order you choose.</small>
+    </p>
+  </form>
+
+  <dialog x-bind:open="confirmOpen" x-on:click.self="cancel">
+    <article x-show="confirmOpen">
+      <header><strong x-text="confirmTitle"></strong></header>
+      <ul class="share-cells person-card">
+        <li>{{template "icon" "person"}}<span x-text="confirmName"></span></li>
+        <li x-bind:class="confirmDrinkClass">{{template "icon" "cup"}}<span x-text="confirmDrink"></span></li>
+      </ul>
+      <footer>
+        <button type="button" class="secondary outline" x-on:click="cancel">Cancel</button>
+        <button type="button" x-on:click="claim" x-text="claimLabel"></button>
+      </footer>
+    </article>
+  </dialog>
+
+  <p x-show="nobody" x-cloak class="muted">
+    <small>No one&apos;s added a coffee yet. Type your name to get started.</small>
+  </p>
+</article>
+{{end}}

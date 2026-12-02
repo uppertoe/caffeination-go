@@ -1,0 +1,40 @@
+{{- /* The sharing form's fields, shared by "Share this order" and "Plan an
+   advance order". Called with the form itself. An advance order always has
+   a chosen closing time and a name. The closing time is disabled while it
+   is hidden, so that a stale value cannot block "In 30 minutes". */ -}}
+    {{if .Error}}<p class="share-error" role="alert">{{.Error}}</p>{{end}}
+    <fieldset>
+      <legend>Joins close:</legend>
+      {{- if .Advance}}
+      <input type="hidden" name="when" value="chosen">
+      {{- else}}
+      <div class="pill-row">
+        <label><input type="radio" name="when" value="soon" x-model="when"{{if eq .When "soon"}} checked{{end}}> In 30 minutes</label>
+        <label><input type="radio" name="when" value="chosen" x-model="when"{{if eq .When "chosen"}} checked{{end}}> At a time I choose</label>
+      </div>
+      {{- end}}
+      <input
+        type="datetime-local"
+        name="closes_at"
+        aria-label="Closing time"
+        value="{{.ClosesAt}}"
+        min="{{.Min}}"
+        max="{{.Max}}"
+        x-show="chosen"
+        x-bind:disabled="notChosen"
+        {{if ne .When "chosen"}}x-cloak disabled{{end}}
+      >
+    </fieldset>
+    <label>
+      {{if .Advance}}Order name:{{else}}Order name (optional):{{end}}
+      <input type="text" name="name" maxlength="60" autocomplete="off" value="{{.Name}}">
+    </label>
+    <label>
+      Deliver every drink to (optional):
+      <input type="text" name="location" maxlength="60" autocomplete="off" value="{{.Location}}" aria-describedby="share-location-help">
+      <small id="share-location-help">If you set a place here, colleagues are not asked where to deliver.</small>
+    </label>
+    <label>
+      Drinks allowed:
+      <input type="number" name="max_drinks" min="1" max="40" inputmode="numeric" value="{{.MaxDrinks}}">
+    </label>

@@ -66,7 +66,7 @@ func (s *Server) currentUser(w http.ResponseWriter, r *http.Request) (store.User
 // touching anything: for the open join pages, which read the cookie but
 // never set one. ok is false for a device that names nobody stored.
 //
-//lint:ignore U1000 used from Stage 1 of docs/MIGRATION.md
+//lint:ignore U1000 used from Stage 3 of docs/MIGRATION.md
 func (s *Server) readUser(r *http.Request) (store.User, bool, error) {
 	id, ok := s.who.Read(nil, r)
 	if !ok || id == "" {
@@ -76,11 +76,7 @@ func (s *Server) readUser(r *http.Request) (store.User, bool, error) {
 }
 
 // setIdentity binds the device to a person (claiming a name).
-//
-//lint:ignore U1000 used from Stage 1 of docs/MIGRATION.md
 func (s *Server) setIdentity(w http.ResponseWriter, id string) error { return s.who.Write(w, id) }
 
 // clearIdentity unbinds the device (signing out, or deleting yourself).
-//
-//lint:ignore U1000 used from Stage 1 of docs/MIGRATION.md
 func (s *Server) clearIdentity(w http.ResponseWriter) { s.who.Clear(w) }

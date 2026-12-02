@@ -12,6 +12,7 @@ import (
 	"github.com/uppertoe/vps-app-kit/router"
 
 	"github.com/uppertoe/caffeination-go/internal/menu"
+	"github.com/uppertoe/caffeination-go/internal/orders"
 	"github.com/uppertoe/caffeination-go/internal/stats"
 )
 
@@ -31,10 +32,12 @@ func (s *Server) statsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	who := stats.Who(lastValue(r.URL.Query(), "who"))
-	// The Python app first closes every expired order, so that it is
-	// logged as a round (orders.purge_all_expired_orders). That belongs to
-	// the orders package, ported on another branch; call it here once the
-	// branches meet.
+	// Every expired order is closed first, so that it is logged as a round
+	// (orders.purge_all_expired_orders).
+	if _, err := orders.PurgeAllExpired(r.Context(), s.store.DB(), s.now()); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	p, err := stats.BuildPage(r.Context(), s.store.DB(), u.ID, who, s.now(), s.tz)
 	if err != nil {
 		s.fail(w, r, err)
@@ -152,7 +155,7 @@ func queryInts(w http.ResponseWriter, q url.Values, params []queryInt) ([]int64,
 // statsView is what the statistics page and its body render.
 type statsView struct {
 	*stats.Page
-	Form drinkForm
+	Form statsDrinkForm
 }
 
 // TopOrder is the "Most common exact order" fact.
@@ -246,10 +249,10 @@ func (v randomiseView) NextURL() string {
 	return fmt.Sprintf("/stats/randomise?who=%s&allocation=%d&seen=%d&hits=%d", v.Who, v.R.Allocation+1, v.Seen+1, v.HitsNow())
 }
 
-// drinkForm is the context of the drink controls in "How unusual a drink
+// statsDrinkForm is the context of the drink controls in "How unusual a drink
 // is" (main.py's _unusual_form_ctx): the drink builder's context, set to
 // the drink being scored, with the drinks named in free text left out.
-type drinkForm struct {
+type statsDrinkForm struct {
 	Rules            string
 	InitialJSON      string
 	Drinks           []menu.Drink
@@ -260,7 +263,7 @@ type drinkForm struct {
 	Shots            int // 0 for none
 }
 
-func unusualForm(chosen stats.Options) drinkForm {
+func unusualForm(chosen stats.Options) statsDrinkForm {
 	pick := func(p *string, def string) string {
 		if p == nil || *p == "" {
 			return def
@@ -277,7 +280,7 @@ func unusualForm(chosen stats.Options) drinkForm {
 		"length":    pick(chosen.Length, menu.LengthShort),
 	}
 	b, _ := json.Marshal(initial)
-	f := drinkForm{
+	f := statsDrinkForm{
 		Rules: menu.RulesJSON(), InitialJSON: string(b),
 		MilkOptions: menu.MilkLabels, StrengthOptions: menu.StrengthLabels, SweetenerOptions: menu.SweetenerLabels,
 	}

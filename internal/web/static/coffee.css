@@ -2460,3 +2460,7 @@ html.band-gone .advance-strip { transform: none; visibility: visible; }
 .story[data-sc="4"] { --sc: var(--c4); }
 .story[data-sc="5"] { --sc: var(--c5); }
 #bean [data-bean-groove] { stroke: var(--card-bg); }
+
+/* Values the Python templates wrote in style attributes, which the Content
+   Security Policy does not allow. */
+#till-summary textarea { font-family: ui-monospace, monospace; }

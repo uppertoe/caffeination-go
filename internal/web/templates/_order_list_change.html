@@ -1,0 +1,7 @@
+{{- /* Response to Remove in "Your order". Nothing swaps in place: the order
+   list, the till summary and, for a roster person, their roster row all
+   come back out of band. */ -}}
+{{template "_order_list.html" .}}
+{{template "_till_summary.html" .}}
+{{if .Data.Share}}{{template "_share_panel.html" .}}{{end}}
+{{if .Data.Entry}}{{template "_roster_row.html" (dict "P" .Data.Entry "Inactive" .Data.EntryInactive "RowOOB" true "OB" .Data.OB)}}{{end}}

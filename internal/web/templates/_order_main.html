@@ -1,0 +1,18 @@
+{{- /* The order's left-hand column: your order and the till summary. It
+   refetches itself on the order-refresh event (an HX-Trigger header). The
+   inline person editor that swaps in over this section carries no such
+   listener, so those events cannot clobber an edit in progress. Buttons in
+   here replace the whole section unless they say otherwise. */ -}}
+<section
+  id="order-section"
+  hx-get="{{.Data.OB}}"
+  hx-trigger="order-refresh from:body"
+  hx-target="#order-section"
+  hx-swap="outerHTML"
+>
+  <div class="order-main">
+    {{template "_order_list.html" .}}
+
+    {{template "_till_summary.html" .}}
+  </div>
+</section>

@@ -1,0 +1,17 @@
+<section id="drink-section">
+  <header>
+    <h2>Your usual drink</h2>
+  </header>
+  {{- if .Data.Saved}}
+    <p><strong>{{.Data.TillLine}}</strong></p>
+  {{- else}}
+    <p><em>You haven't saved a drink yet.</em></p>
+  {{- end}}
+  <button
+    hx-get="/me/drink/edit"
+    hx-target="#drink-section"
+    hx-swap="outerHTML"
+  >
+    {{if .Data.Saved}}Edit drink{{else}}Set up your drink{{end}}
+  </button>
+</section>

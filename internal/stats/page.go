@@ -37,9 +37,8 @@ type Page struct {
 // is the clock, and tz the time zone the rounds are counted in.
 //
 // The Python app first closes every expired order, so that it is logged as
-// a round (orders.purge_all_expired_orders). That belongs to the orders
-// package, which is not on this branch: the handler should call it before
-// BuildPage once it exists.
+// a round (orders.purge_all_expired_orders); the handler calls
+// orders.PurgeAllExpired before BuildPage.
 func BuildPage(ctx context.Context, db *sql.DB, viewerID, who string, now time.Time, tz *time.Location) (*Page, error) {
 	everyone, err := LoadUsuals(ctx, db, now)
 	if err != nil {
