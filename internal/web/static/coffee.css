@@ -1751,8 +1751,25 @@ article form legend {
     z-index: -1;
   }
   #till-summary.is-open:has(.order-bar) { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35); }
-  body:has(.order-bar) main.container { padding-bottom: 4.5rem; }
+  body:has(.order-bar) .site-footer { padding-bottom: 4.5rem; }
 }
+
+/* The site footer (the Go port's: the organisation, the contact and the
+   privacy page), under the page's column with the same gutter. On a phone
+   with an order bar it keeps clear of the bar (above). */
+.site-footer {
+  max-width: var(--pico-container-max-width, 1280px);
+  margin-inline: auto;
+  padding: 0 var(--pico-spacing, 1rem) 1.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--pico-muted-color);
+}
+.site-footer p { margin: 0; }
+/* Links in running text outside the app's cards: the footer and the
+   privacy page, whose paragraphs sit straight in main. */
+.site-footer a, main.container > p a { color: var(--ink-muted); }
+.site-footer a:hover, main.container > p a:hover { color: var(--link-hover); }
 @media (prefers-reduced-motion: reduce) {
   #till-summary, #till-summary.is-open, .order-bar svg { transition: none !important; }
 }

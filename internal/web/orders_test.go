@@ -1254,7 +1254,7 @@ func TestTheSharePanelOffersTheJoinLinkToCopy(t *testing.T) {
 	// The sentence that goes with the link, ending in a colon before it.
 	// Python put it in x-data as text: "..."; the Go template carries it in
 	// data-text.
-	if !regexp.MustCompile(`data-text="Sarah is ordering coffee\. You can add your drink here until \d+:\d\d [ap]m:"`).
+	if !regexp.MustCompile(`data-text="Sarah is ordering coffee\. You can add your drink here until \d+:\d\d [ap]m( on \w+ \d+ \w+)?:"`).
 		MatchString(home) {
 		t.Errorf("no invitation in %.3000s", home)
 	}
