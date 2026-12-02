@@ -1,0 +1,29 @@
+{{- /* A guest saving their drink as their usual (GET /join/save/<code>)
+   when their name is already on the roster. The existing person's drink and
+   the guest's are shown side by side: the guest either claims the name,
+   which replaces that drink, or saves under another name. */ -}}
+{{define "title"}}{{.Data.PageTitle}}{{end}}
+
+{{define "content"}}
+{{- with .Data}}
+<section class="join-body">
+  <article class="join-save">
+    <header><h1>{{.Name}} is already on the list.</h1></header>
+    {{template "person_card" (dict "Name" .Name "Drink" .OldDrink "NewDrink" .NewDrink "Extra" (list))}}
+    <form method="post" action="/join/save/{{.Code}}/claim">
+      <button type="submit">{{if .Same}}I am {{.Name}}{{else}}I am {{.Name}}, so replace the drink{{end}}</button>
+    </form>
+    <p class="join-save-or"><span>or</span></p>
+    <form method="post" action="/join/save/{{.Code}}/new" class="join-save-new">
+      <label for="save-name">Your name:</label>
+      <div role="group">
+        <input id="save-name" name="display_name" value="{{.Typed}}" maxlength="40" autocomplete="name"{{if .Error}} aria-invalid="true" aria-describedby="save-name-error"{{end}}>
+        <button type="submit" class="secondary">Save</button>
+      </div>
+      {{- if .Error}}<small id="save-name-error">{{.Error}}</small>{{end}}
+    </form>
+    <p class="join-back"><a href="/j/{{.Code}}" class="back-link">Back to the order</a></p>
+  </article>
+</section>
+{{- end}}
+{{end}}

@@ -1,0 +1,290 @@
+{{- /* The joiner's page body (join.go). Every form here posts back and gets
+   this element in return. States, from the join-by-code plan:
+     entry / unknown / limited   J0, J1, J2   typing a code
+     landing                     J3, J3b, J3c, J4, J4b   adding a drink
+     closed / full / finished    J5, J6, J7
+     joined                      J8, J9, J10, J16, and J11, J12 once the
+                                 buyer has sent Ordered or On the way
+     ready                       J13   the order is complete
+     removed / cancelled         J14, J15
+   A form that fails to reach the server shows J18 above its button. Called
+   with the view; the page is .Data. */ -}}
+{{- with .Data}}
+{{- /* htmx takes a top-level <title> in a swapped response as the page's
+   new title, so the tab shows the status as it changes. */}}
+{{- if and .IsPartial .PageTitle}}<title>{{.PageTitle}}</title>{{end}}
+{{- /* Buttons outside a form (remove, change, the poll) have no offline
+   note of their own, so the page shows one for them. Forms show their own
+   (joinBody in app.js). */}}
+<section id="join-body" class="join-body" x-data="joinBody"
+  x-on:htmx:send-error="sendError" x-on:htmx:after-request="afterRequest">
+<p class="share-note is-alert" role="alert" x-show="offline" x-cloak>Nothing has changed, because the server could not be reached. Please try again.</p>
+{{- if .Live}}
+{{- /* The poll: refetches this body every 5 seconds while the page is in
+   view, and at once when it comes back into view (x-poll.visible in
+   app.js; htmx cannot evaluate hx-trigger's conditions under the CSP). A
+   204 (nothing new) swaps nothing. */}}
+<div hidden
+  hx-get="{{.JoinPath}}?v={{.LiveVersion}}"
+  hx-trigger="poll" x-data x-poll.visible
+  hx-target="#join-body" hx-swap="outerHTML"></div>
+{{- end}}
+{{- if or (eq .State "entry") (eq .State "unknown") (eq .State "limited")}}
+{{- /* /join is reached by typing the address, so it offers the way home. */}}
+<p class="join-back"><a href="/" class="back-link">Back to the home page</a></p>
+{{- end}}
+<article>
+{{- if or (eq .State "entry") (eq .State "unknown") (eq .State "limited")}}
+  <header><h2>Join an order</h2></header>
+  {{- if eq .State "limited"}}
+    <p class="share-note is-alert" role="alert">This device has tried too many codes. You can try again in a minute.</p>
+  {{- else}}
+  <form action="/join" method="get" class="join-code-form" x-data="joinCode" data-code="{{.Typed}}">
+    {{template "_join_code_fields.html" $}}
+    <button type="submit">Join</button>
+  </form>
+  {{- end}}
+
+{{- else}}
+  <header><h2>{{.Possessive}} order</h2></header>
+  {{- with text_of .OrderName}}<p class="join-order-name"><strong>{{.}}</strong></p>{{end}}
+
+  {{- if eq .State "landing"}}
+    {{- if .RemovedNote}}<p class="share-note is-ok" role="status">Your drink has been removed from {{.Possessive}} order.</p>{{end}}
+    <p>{{.OwnerName}} is taking orders until {{.Until}}.</p>
+    {{- if .HasOrderLocation}}
+    <ul class="share-cells">
+      <li>{{template "icon" "pin"}}<span>Deliver to {{text_of .OrderLocation}}</span></li>
+      <li>{{template "icon" "cup"}}<span>{{.Count}} of {{.MaxDrinks}} {{if .OneDrink}}drink{{else}}drinks{{end}}</span></li>
+    </ul>
+    {{- end}}
+
+    {{- if eq .Mode "usual"}}
+      {{- /* J3 / J3c: one tap for a usual drink. */}}
+      <form hx-post="{{.JoinPath}}/usual" hx-target="#join-body" hx-swap="outerHTML show:window:top" class="join-form"
+        x-data="joinForm" x-on:htmx:send-error="goneOffline" x-on:htmx:before-request="backOnline">
+        {{template "join_error" .}}
+        {{- if not .HasOrderLocation}}<div class="join-field">{{template "join_location" (dict "P" . "ID" "loc-usual")}}</div>{{end}}
+        {{template "join_offline" .}}
+        <button type="submit" class="join-big">Add my usual drink<small>{{.UsualLine}}</small></button>
+      </form>
+      <button type="button" class="secondary outline" hx-get="{{.JoinPath}}?mode=oneoff" hx-target="#join-body" hx-swap="outerHTML show:window:top">Order a one-off drink</button>
+
+    {{- else if or (eq .Mode "oneoff") (eq .Mode "new_usual")}}
+      {{- /* J3b: a one-off drink; J4b: no usual yet, so it is offered as one. */}}
+      <form hx-post="{{.JoinPath}}/one-off" hx-target="#join-body" hx-swap="outerHTML show:window:top" class="join-form"
+        x-data="joinBuilder" data-rules="{{rules_json}}" data-initial="{{json .Builder.Initial}}"
+        x-on:htmx:send-error="goneOffline" x-on:htmx:before-request="backOnline">
+        <input type="hidden" name="mode" value="{{.Mode}}">
+        {{template "join_error" .}}
+        {{template "_drink_fields.html" .Builder}}
+        <label class="join-check"><input type="checkbox" name="save_usual" value="1"{{if eq .Mode "new_usual"}} checked{{end}}> Save this as my usual drink</label>
+        <div class="join-field">{{template "join_location" (dict "P" . "ID" "loc-oneoff")}}</div>
+        {{template "join_offline" .}}
+        <button type="submit">{{if eq .Mode "new_usual"}}Add my drink{{else}}Add this drink{{end}}</button>
+      </form>
+      {{- if eq .Mode "oneoff"}}
+      <button type="button" class="link-button join-alt" hx-get="{{.JoinPath}}?mode=usual" hx-target="#join-body" hx-swap="outerHTML show:window:top">Add my usual drink instead</button>
+      {{- end}}
+
+    {{- else if eq .Mode "guest"}}
+      {{- /* J4: no identity, so a guest who lives only in this order. */}}
+      {{template "_join_guest_form.html" .}}
+    {{- end}}
+
+  {{- else if eq .State "closed"}}
+    <p class="share-note">{{.Possessive}} order is closed to new drinks. If you still need a coffee, you can start your own order.</p>
+    <a href="/" role="button" class="secondary outline">Start my own order</a>
+
+  {{- else if eq .State "full"}}
+    <p class="share-note">
+      {{- if .DefaultCap -}}
+      {{.Possessive}} order already has {{number_word .Count}} drinks, which is about as many as one person can carry. If you still need a coffee, you can start your own order.
+      {{- else -}}
+      {{.Possessive}} order has reached its limit of {{number_word .MaxDrinks}} {{if .OneDrink}}drink{{else}}drinks{{end}}. If you still need a coffee, you can start your own order.
+      {{- end -}}
+    </p>
+    <a href="/" role="button" class="secondary outline">Start my own order</a>
+
+  {{- else if eq .State "finished"}}
+    <p class="share-note">{{.Possessive}} order has finished.</p>
+    <a href="/" role="button" class="secondary outline">Start my own order</a>
+
+  {{- else if eq .State "ready"}}
+    {{- /* J13: shown for an hour after the buyer sends Ready; nothing polls. */}}
+    <p class="share-note is-ok">{{if .Several}}Your drinks are ready.{{else}}Your drink is ready.{{end}}</p>
+    {{template "join_status_message" .}}
+    {{- range .Lines}}<div class="join-line">{{template "join_line_cells" (dict "L" . "P" $.Data)}}</div>{{end}}
+
+  {{- else if eq .State "cancelled"}}
+    <p class="share-note is-alert">{{.OwnerName}} has cancelled the order. Your drink has not been ordered.</p>
+    <a href="/" role="button" class="secondary outline">Start my own order</a>
+
+  {{- else if eq .State "removed"}}
+    <p class="share-note is-alert">{{.OwnerName}} has removed your drink from the order. If you still need a coffee, you can speak to {{.OwnerName}} or start your own order.</p>
+    <a href="/" role="button" class="secondary outline">Start my own order</a>
+
+  {{- else if eq .State "joined"}}
+    {{- $self := .SelfLine}}
+    {{- if and (eq .Mode "colleague") .Accepting (not .JoinerMax)}}
+      {{- /* J9 on its way: a drink for a colleague, as a guest. */}}
+      {{template "_join_guest_form.html" .}}
+      <button type="button" class="link-button join-alt" hx-get="{{.JoinPath}}" hx-target="#join-body" hx-swap="outerHTML show:window:top">Cancel</button>
+    {{- else if and (eq .Mode "change") .Editable (or $self .ChangeLine)}}
+      <form hx-post="{{.JoinPath}}/one-off" hx-target="#join-body" hx-swap="outerHTML show:window:top" class="join-form"
+        x-data="joinBuilder" data-rules="{{rules_json}}" data-initial="{{json .Builder.Initial}}"
+        x-on:htmx:send-error="goneOffline" x-on:htmx:before-request="backOnline">
+        <input type="hidden" name="mode" value="change">
+        {{- with .ChangeLine}}<input type="hidden" name="line" value="{{.TargetID}}">
+        <p class="join-change-who"><strong>{{.NameText}}'s drink</strong></p>{{end}}
+        {{template "join_error" .}}
+        {{template "_drink_fields.html" .Builder}}
+        {{template "join_offline" .}}
+        <button type="submit">Change to this drink</button>
+      </form>
+      <button type="button" class="link-button join-alt" hx-get="{{.JoinPath}}" hx-target="#join-body" hx-swap="outerHTML show:window:top">Cancel</button>
+    {{- else}}
+      {{- if eq .Status "ordered"}}
+      <p class="share-note is-ok">{{.OwnerName}} has ordered {{if .Several}}your drinks{{else}}your drink{{end}}.</p>
+      {{- else if eq .Status "on_the_way"}}
+      <p class="share-note is-ok">{{.OwnerName}} is bringing the drinks back.</p>
+      {{- else if .Full}}
+      <p class="share-note">{{.Possessive}} order has reached its limit of drinks. {{if .Several}}Your drinks are{{else}}Your drink is{{end}} still in the order.</p>
+      {{- else if not .Accepting}}
+      <p class="share-note">{{.OwnerName}} has locked the order. {{if .Several}}Your drinks are{{else}}Your drink is{{end}} in it.</p>
+      {{- else if and $self $self.AddedByBuyer (not $self.OneOffDrink)}}
+      <p class="share-note is-ok">{{.OwnerName}} has already added your usual drink to the order.</p>
+      {{- else if and (not $self) (eq (len .Lines) 1)}}
+      <p class="share-note is-ok">{{(index .Lines 0).NameText}}'s drink is in {{.Possessive}} order.</p>
+      {{- else}}
+      <p class="share-note is-ok">{{if .Several}}Your drinks are{{else}}Your drink is{{end}} in {{.Possessive}} order.</p>
+      {{- end}}
+      {{- if not .Editable}}{{template "join_status_message" .}}{{end}}
+      {{template "join_error" .}}
+
+      {{- range $i, $l := .Lines}}
+      {{- with $.Data}}
+      <div class="join-line">
+        {{template "join_line_cells" (dict "L" $l "P" .)}}
+        {{- if .Editable}}
+          {{- if and (eq .Mode "location") (not .HasOrderLocation) (eq .QueryLine $l.TargetID)}}
+          <form hx-post="{{.JoinPath}}/line/{{$l.TargetID}}/location" hx-target="#join-body" hx-swap="outerHTML show:window:top" class="join-form">
+            <div class="join-field">{{template "join_location" (dict "P" . "ID" (printf "loc-%d" (plus $i 1)))}}</div>
+            <button type="submit">Save where to deliver</button>
+          </form>
+          <button type="button" class="link-button join-alt" hx-get="{{.JoinPath}}" hx-target="#join-body" hx-swap="outerHTML show:window:top">Cancel</button>
+          {{- else}}
+          <div class="join-line-actions">
+            {{- if not .HasOrderLocation}}
+            <button type="button" class="link-button" hx-get="{{.JoinPath}}?mode=location&amp;line={{$l.TargetID}}" hx-target="#join-body" hx-swap="outerHTML show:window:top">{{if $l.HasLocation}}Change where to deliver{{else}}Add where to deliver{{end}}</button>
+            {{- end}}
+            {{- if and (not $l.IsSelf) $l.Guest}}
+              <button type="button" class="link-button" hx-get="{{.JoinPath}}?mode=change&amp;line={{$l.TargetID}}" hx-target="#join-body" hx-swap="outerHTML show:window:top">Change {{$l.NameText}}'s drink</button>
+            {{- else if and $l.IsSelf $l.Guest}}
+              {{- /* A guest has no usual drink: their drink itself changes. */}}
+              <button type="button" class="link-button" hx-get="{{.JoinPath}}?mode=change" hx-target="#join-body" hx-swap="outerHTML show:window:top">Change my drink</button>
+            {{- else if $l.IsSelf}}
+              {{- if $l.OneOffDrink}}
+              <button type="button" class="link-button" hx-post="{{.JoinPath}}/line/{{$l.TargetID}}/usual" hx-target="#join-body" hx-swap="outerHTML show:window:top">Change to my usual drink</button>
+              {{- else}}
+              <button type="button" class="link-button" hx-get="{{.JoinPath}}?mode=change" hx-target="#join-body" hx-swap="outerHTML show:window:top">Change to a one-off drink</button>
+              {{- end}}
+            {{- end}}
+            <button type="button" class="link-button" hx-post="{{.JoinPath}}/line/{{$l.TargetID}}/remove" hx-target="#join-body" hx-swap="outerHTML show:window:top">
+              {{- if $l.IsSelf}}Remove my drink{{else}}Remove {{$l.NameText}}'s drink{{end -}}
+            </button>
+          </div>
+          {{- end}}
+        {{- end}}
+      </div>
+      {{- end}}
+      {{- end}}
+      {{- if .Editable}}
+      <ul class="share-cells">
+        {{- $taking := or .Accepting .Full}}
+        <li>{{if $taking}}{{template "icon" "clock"}}{{else}}{{template "icon" "lock"}}{{end}}<span>{{if $taking}}Taking orders until {{.UntilShort}}{{else}}Closed to new drinks{{end}}</span></li>
+        <li{{if .Full}} class="is-alert"{{end}}>{{template "icon" "cup"}}<span>{{.Count}} of {{.MaxDrinks}} {{if .OneDrink}}drink{{else}}drinks{{end}}</span></li>
+      </ul>
+      {{- end}}
+      {{- if and .Accepting .Editable}}
+        {{- if .JoinerMax}}
+        <p class="join-help">Each person can add up to two drinks.</p>
+        {{- else}}
+        <button type="button" class="secondary outline" hx-get="{{.JoinPath}}?mode=colleague" hx-target="#join-body" hx-swap="outerHTML show:window:top">Add a drink for a colleague</button>
+        {{- end}}
+      {{- end}}
+      {{- /* A guest who wants the app for themselves, through a signed-in
+         page (the join link itself never gives an app identity): a row at
+         the foot of the card, like the home page's. */}}
+      {{- if and (not .Me) $self $self.Guest}}
+      <a class="stats-teaser join-save-usual" href="/join/save/{{.Code}}">
+        <span class="teaser-title">Save this as my usual drink</span>
+        <svg class="teaser-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" /></svg>
+      </a>
+      {{- end}}
+    {{- end}}
+  {{- end}}
+{{- end}}
+</article>
+</section>
+{{- end}}
+
+{{- /* The join page's parts, each called with the page (join.go joinPage). */}}
+
+{{define "join_offline" -}}
+<p class="share-note is-alert" role="alert" x-show="offline" x-cloak>
+  {{- if eq .Mode "change" -}}
+  Your drink has not been changed, because the server could not be reached. Please try again.
+  {{- else -}}
+  Your drink has not been added, because the server could not be reached. Please try again.
+  {{- end -}}
+</p>
+{{- end}}
+
+{{- /* The location field, with the department's usual places to tap. Called
+   with (dict "P" page "ID" the input's id). */}}
+{{define "join_location" -}}
+{{- if .P.HasOrderLocation}}
+<ul class="share-cells join-cells-one"><li>{{template "icon" "pin"}}<span>Deliver to {{text_of .P.OrderLocation}}</span></li></ul>
+{{- else}}
+<label for="{{.ID}}">Deliver to:</label>
+<input id="{{.ID}}" type="text" name="location" maxlength="60" autocomplete="off"
+  value="{{.P.LocationValue}}"
+  placeholder="Theatre 3, tearoom, office" x-ref="loc" aria-describedby="{{.ID}}-help">
+{{- if .P.Suggestions}}
+<p class="join-suggest">
+  {{- range .P.Suggestions}}<button type="button" class="link-button" x-on:click="suggest" data-place="{{.}}">{{.}}</button>{{end -}}
+</p>
+{{- end}}
+<small id="{{.ID}}-help">
+  {{- if eq .P.Mode "colleague" -}}
+  If you leave this blank, your colleague can collect the drink from {{.P.OwnerName}}.
+  {{- else -}}
+  If you leave this blank, you can collect your drink from {{.P.OwnerName}}.
+  {{- end -}}
+</small>
+{{- end}}
+{{- end}}
+
+{{define "join_status_message" -}}
+{{- if text_of .StatusMessage}}
+<div class="share-message">
+  <span class="share-message-label">Message from {{.OwnerName}}:</span>
+  <p>{{text_of .StatusMessage}}</p>
+</div>
+{{- end}}
+{{- end}}
+
+{{- /* One of the joiner's lines as cells. Called with (dict "L" line "P"
+   page). */}}
+{{define "join_line_cells" -}}
+<ul class="share-cells">
+  {{- if not .L.IsSelf}}<li class="join-who">{{template "icon" "guest"}}<span>{{.L.NameText}}{{if .L.Guest}} (guest){{end}}</span></li>{{end}}
+  <li>{{template "icon" "cup"}}<span>{{if .L.OneOffDrink}}One-off: {{end}}{{.L.Drink}}</span></li>
+  <li{{if not .L.HasLocation}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if .L.HasLocation}}Deliver to {{text_of .L.Location}}{{else}}Collect from {{.P.OwnerName}}{{end}}</span></li>
+</ul>
+{{- end}}
+
+{{define "join_error" -}}
+{{- if .Error}}<p role="alert" class="share-note is-alert">{{.Error}}</p>{{end}}
+{{- end}}

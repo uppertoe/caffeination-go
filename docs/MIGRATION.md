@@ -129,3 +129,21 @@ work on one area does not touch another's files.
   not named themselves gets no order on sharing or opting out, where Python
   made one naming no one (foreign keys now refuse it). Template functions are
   registered through `addFunc`, which stops start-up on a duplicate name.
+- 2026-12-02: Stage 3 (the joiner's pages: `/join`, `/j/<code>`,
+  `/join/save/<code>`) ported on branch `stage-3-join`. Page and write parity
+  pass on the fixture, including a device carrying the Python app's `join`
+  cookie, apart from the joiner's poll, whose `hx-trigger` conditions htmx
+  cannot evaluate under the CSP (`x-poll.visible` in `app.js` fires it, never
+  while the tab is hidden, as before). Departures, none of them visible: the
+  joined cookie is now `__Host-joined`, read from the old `join` cookie and
+  written only when something changes, as before, so a page view never sets
+  it; the guest form's joiner token is signed with a key derived from
+  `DEVICE_KEY` rather than itsdangerous, so a form rendered by Python and sent
+  after the move gets a fresh joiner id (a double tap across the move can
+  add the drink twice); code attempts are counted per address from
+  `secure.ClientAddr` (Caddy's last `X-Forwarded-For` entry), where uvicorn
+  trusted the first; and writes to `/j/` must come from this site's origin, as
+  the kit requires of every write. The parity harness now sends the cookies
+  an app set together with the person's own (before, Python's were dropped
+  once a person was named), maps the guests' random joiner ids, masks the
+  guest form's joiner token and normalises absolute asset URLs.

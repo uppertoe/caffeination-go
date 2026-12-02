@@ -365,15 +365,60 @@ document.addEventListener("alpine:init", () => {
     cancelDelete() { this.deleting = false; },
   }));
 
+  /* The joiner's page (_join_body.html). Every join component can fill
+     the location field from a suggested place, and tracks whether the
+     server could be reached. */
+  const joinParts = () => ({
+    offline: false,
+    suggest(e) {
+      const button = e && e.currentTarget;
+      const field = button && button.closest(".join-field");
+      const input = field && field.querySelector('input[name="location"]');
+      if (input) input.value = button.dataset.place || "";
+    },
+    goneOffline() { this.offline = true; },
+    backOnline() { this.offline = false; },
+  });
+
+  /* The page body: buttons outside a form (remove, change, the poll) show
+     the page's own offline note. */
+  Alpine.data("joinBody", () => mix(joinParts(), {
+    sendError(e) { if (!(e.target && e.target.closest && e.target.closest("form"))) this.offline = true; },
+    afterRequest(e) { if (e.detail && e.detail.successful) this.offline = false; },
+  }));
+
+  /* "Add my usual drink" and the delivery form. */
+  Alpine.data("joinForm", joinParts);
+
+  /* The joiner's drink builder: the drink fields with an offline note. */
+  Alpine.data("joinBuilder", function () {
+    return mix(mix(drinkFields(this.$el), joinParts()), { init() { this.watchBase(); } });
+  });
+
+  /* The code field, kept in capitals and letters as it is typed. */
+  const codeParts = (el) => ({
+    code: el.dataset.code || "",
+    tidy() { this.code = this.code.toUpperCase().replace(/[^A-Z ]/g, ""); },
+  });
+  Alpine.data("joinCode", function () { return codeParts(this.$el); });
+
+  /* The home page's join dialog. */
+  Alpine.data("joinDialog", function () {
+    return mix(codeParts(this.$el), { open: true, close() { this.open = false; } });
+  });
+
   /* The buyer's poll (the element's hx-get), fired as the Python app's
      hx-trigger did: every 5 seconds while the tab is visible, every 20
      while it is not, and at once when the tab comes back. htmx cannot
-     evaluate hx-trigger's conditions under the CSP, so the timing is here. */
-  Alpine.directive("poll", (el, _binding, { cleanup }) => {
+     evaluate hx-trigger's conditions under the CSP, so the timing is here.
+     x-poll.visible (the joiner's page) never fires while the tab is
+     hidden. */
+  Alpine.directive("poll", (el, { modifiers }, { cleanup }) => {
     let last = Date.now();
     const fire = () => { last = Date.now(); window.htmx.trigger(el, "poll"); };
     const tick = setInterval(() => {
       const visible = document.visibilityState === "visible";
+      if (!visible && modifiers.includes("visible")) return;
       if (Date.now() - last >= (visible ? 5000 : 20000) - 250) fire();
     }, 1000);
     const onVisible = () => { if (document.visibilityState === "visible") fire(); };

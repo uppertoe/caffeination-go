@@ -1,0 +1,11 @@
+{{- /* The code field and its error, shared by /join (J0, J1) and the join
+   dialog on the home page. The enclosing component (joinCode or
+   joinDialog) keeps the code in capitals as it is typed. */ -}}
+<label for="join-code">Enter the code from the person buying:</label>
+<input id="join-code" name="code" class="join-code-input" type="text" inputmode="text"
+  autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="7"
+  x-model="code" x-on:input="tidy"
+  value="{{.Data.Typed}}" placeholder="BKT WQR" autofocus>
+{{- if eq .Data.State "unknown"}}
+<p class="share-note is-alert" role="alert">No open order uses the code {{upper .Data.Typed}}. Please double-check the code with the person buying.</p>
+{{- end}}

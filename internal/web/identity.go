@@ -65,8 +65,6 @@ func (s *Server) currentUser(w http.ResponseWriter, r *http.Request) (store.User
 // readUser is the person the device names, without issuing a cookie or
 // touching anything: for the open join pages, which read the cookie but
 // never set one. ok is false for a device that names nobody stored.
-//
-//lint:ignore U1000 used from Stage 3 of docs/MIGRATION.md
 func (s *Server) readUser(r *http.Request) (store.User, bool, error) {
 	id, ok := s.who.Read(nil, r)
 	if !ok || id == "" {

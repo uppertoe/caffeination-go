@@ -391,6 +391,230 @@ SCENARIOS += [
 
 # ---------------------------------------------------------------- Stage 3: sharing and joining
 
+# The joiner's pages. The fixture has a live everyday order that the buyer
+# has ordered ({code}: closed to new drinks, with a guest and two roster
+# people who joined), an open advance order ({advance_code}: taking drinks),
+# and a ready and a cancelled order closed within the hour. Scenarios act on
+# the advance order, whose code is in the fixture, since a code an app makes
+# differs between the two. A guest's line has an id each app draws at
+# random, so removing a guest's line is left to the Go tests; a roster
+# person's line is changed and removed here.
+#
+# Unknown codes count against the address for a minute, in each app alike,
+# so the page checks try few of them, and last.
+
+_people_before_join, _ids_before_join = people, ids
+
+
+def people(db: str) -> dict[str, list[tuple[str | None, str]]]:  # noqa: F811
+    out = _people_before_join(db)
+    # Someone on the roster with no usual drink and no order of their own.
+    out["drinkless"] = _one(db, "SELECT u.id, u.display_name FROM user u WHERE u.one_off = 0 "
+                                "AND u.display_name IS NOT NULL AND u.id NOT IN (SELECT user_id FROM saveddrink) "
+                                "AND u.id NOT IN (SELECT owner_id FROM grouporder) ORDER BY u.display_name LIMIT 1")
+    return out
+
+
+def _order_key(db: str, order_id: str) -> str:
+    from datetime import datetime, timezone
+
+    created = _q(db, "SELECT created_at FROM grouporder WHERE id = ?", order_id)[0][0]
+    t = datetime.fromisoformat(created).replace(tzinfo=timezone.utc)
+    return f"{order_id}.{int(t.timestamp())}"
+
+
+def _legacy_join(db: str) -> str:
+    """A join cookie as the Python app signs it, for a device that joined the
+    ordered order as its guest and the cancelled order: someone part way
+    through an order at the move to Go."""
+    import sys
+
+    from itsdangerous import URLSafeSerializer
+
+    secret = getattr(sys.modules.get("__main__"), "SECRET", "")
+    guest = _q(db, "SELECT i.order_id, i.target_user_id, i.joined_by FROM orderitem i JOIN user u "
+                   "ON u.id = i.target_user_id WHERE u.one_off = 1 AND i.joined_by LIKE 'g_%' LIMIT 1")
+    cancelled = _q(db, "SELECT id FROM grouporder WHERE status = 'cancelled' LIMIT 1")
+    orders, selves = {}, {}
+    if guest:
+        key = _order_key(db, str(guest[0][0]))
+        orders[key], selves[key] = guest[0][2], guest[0][1]
+    if cancelled:
+        orders[_order_key(db, str(cancelled[0][0]))] = "g_cancelledjoiner"
+    return URLSafeSerializer(secret, salt="join").dumps({"o": orders, "l": "Theatre 3", "s": selves})
+
+
+def ids(db: str, uid: str | None) -> dict[str, str]:  # noqa: F811
+    out = _ids_before_join(db, uid)
+
+    def first(sql):
+        r = _q(db, sql)
+        return str(r[0][0]) if r and r[0][0] is not None else "0"
+
+    out["advance_code"] = first("SELECT code FROM grouporder WHERE kind = 'advance' AND status = 'open' "
+                                "AND code IS NOT NULL ORDER BY id LIMIT 1")
+    out["cancelled_code"] = first("SELECT code FROM grouporder WHERE status = 'cancelled' AND code IS NOT NULL "
+                                  "ORDER BY id LIMIT 1")
+    out["legacy_join"] = _legacy_join(db)
+    out["long_name"] = "Bartholomew " * 5
+    out["long_place"] = "The far end of the corridor past the lifts on level " * 2
+    return out
+
+
+_JOIN_PEOPLE = ["new", "roster", "joined"]
+
+PAGES += [
+    {"name": "join-entry", "path": "/join", "as": _JOIN_PEOPLE},
+    {"name": "join-entry-hx", "path": "/join", "as": ["new"], "headers": HX},
+    {"name": "join-entry-dialog", "path": "/join?dialog=1", "as": ["roster"], "headers": HX},
+    {"name": "join-entry-dialog-plain", "path": "/join?dialog=1", "as": ["roster"]},
+    {"name": "join-entry-code", "path": "/join?code={code}", "as": ["new"]},
+    {"name": "join-entry-code-dialog", "path": "/join?dialog=1&code={code}", "as": ["roster"], "headers": HX},
+    {"name": "j-ordered", "path": "/j/{code}", "as": _JOIN_PEOPLE + ["sharer"]},
+    {"name": "j-ordered-hx", "path": "/j/{code}", "as": _JOIN_PEOPLE, "headers": HX},
+    {"name": "j-ordered-poll", "path": "/j/{code}?v=000000000000", "as": ["joined"], "headers": HX},
+    {"name": "j-advance", "path": "/j/{advance_code}", "as": _JOIN_PEOPLE + ["idle", "drinkless", "advance"]},
+    {"name": "j-advance-hx", "path": "/j/{advance_code}", "as": ["new", "idle"], "headers": HX},
+    {"name": "j-advance-mode", "path": "/j/{advance_code}?mode=oneoff", "as": ["new", "idle"], "headers": HX},
+    {"name": "j-advance-mode", "path": "/j/{advance_code}?mode=usual", "as": ["drinkless"], "headers": HX},
+    {"name": "j-advance-mode", "path": "/j/{advance_code}?mode=guest", "as": ["idle"], "headers": HX},
+    {"name": "j-advance-mode", "path": "/j/{advance_code}?mode=nonsense", "as": ["idle"], "headers": HX},
+    {"name": "j-advance-poll", "path": "/j/{advance_code}?v=000000000000", "as": ["new"], "headers": HX},
+    {"name": "join-save", "path": "/join/save/{advance_code}", "as": ["new", "roster"]},
+    # Unknown codes, last: each counts against the address.
+    {"name": "j-finished", "path": "/j/{closed_code}", "as": ["new"]},
+    {"name": "j-bad", "path": "/j/x", "as": ["new"]},
+    {"name": "j-bad", "path": "/j/bktwqv", "as": ["new"], "headers": HX},
+    {"name": "join-entry-bad", "path": "/join?code=b%20k", "as": ["new"]},
+    {"name": "join-entry-bad-dialog", "path": "/join?dialog=1&code=bktwqv", "as": ["roster"], "headers": HX},
+]
+
+_J = "/j/{advance_code}"
+
+SCENARIOS += [
+    # A guest: refusals of the form, joining, the same form again, a drink
+    # for a colleague, the device's limit, and changing their own drink.
+    {"name": "join-guest", "as": "new", "steps": [
+        ("GET", _J),
+        ("POST", _J + "/guest", {"display_name": "   ", "base_id": "latte"}, HX),
+        ("POST", _J + "/guest", {"display_name": "Gus", "base_id": "no_such_drink"}, HX),
+        ("POST", _J + "/guest", {"display_name": "Gus", "base_id": "other", "drink_name": " "}, HX),
+        ("POST", _J + "/guest", {"display_name": "  Gus   Guest ", "base_id": "flat_white", "milk": "oat",
+                                 "location": "  Day   surgery "}, HX),
+        ("GET", _J),
+        ("POST", _J + "/guest", {"display_name": "Gus Guest", "base_id": "flat_white", "milk": "oat"}, HX),
+        ("GET", _J + "?mode=colleague", None, HX),
+        ("POST", _J + "/guest", {"display_name": "", "base_id": "latte", "mode": "colleague"}, HX),
+        ("POST", _J + "/guest", {"display_name": "{long_name}", "base_id": "piccolo", "mode": "colleague",
+                                 "location": "{long_place}"}, HX),
+        ("POST", _J + "/guest", {"display_name": "Third", "base_id": "latte", "mode": "colleague"}, HX),
+        ("GET", _J + "?mode=change", None, HX),
+        ("POST", _J + "/one-off", {"mode": "change", "base_id": "other", "drink_name": ""}, HX),
+        ("POST", _J + "/one-off", {"mode": "change", "base_id": "long_black"}, HX),
+        ("POST", _J + "/one-off", {"mode": "oneoff", "base_id": "latte"}, HX),
+        ("POST", _J + "/usual", {}, HX),
+        ("GET", _J),
+    ]},
+    # Someone on the roster: their usual in one tap, then every change to
+    # their line, a colleague's drink, and removing their own.
+    {"name": "join-usual", "as": "idle", "steps": [
+        ("GET", _J),
+        ("POST", _J + "/usual", {"location": "  Theatre   9 "}, HX),
+        ("GET", _J),
+        ("POST", _J + "/usual", {}, HX),
+        ("GET", _J + "?mode=location&line={uid}", None, HX),
+        ("POST", _J + "/line/{uid}/location", {"location": "PACU"}, HX),
+        ("POST", _J + "/line/{uid}/location", {"location": ""}, HX),
+        ("GET", _J + "?mode=change", None, HX),
+        ("POST", _J + "/one-off", {"mode": "change", "base_id": "no_such_drink"}, HX),
+        ("POST", _J + "/one-off", {"mode": "change", "base_id": "long_black"}, HX),
+        ("POST", _J + "/line/{uid}/usual", {}, HX),
+        ("POST", _J + "/guest", {"display_name": "Cara Colleague", "base_id": "mocha", "mode": "colleague"}, HX),
+        ("POST", _J + "/guest", {"display_name": "Dan", "base_id": "mocha", "mode": "colleague"}, HX),
+        ("POST", _J + "/line/{uid}/remove", {}, HX),
+        ("POST", _J + "/line/{other}/remove", {}, HX),
+        ("GET", _J),
+    ]},
+    # A one-off, a refused one, and one saved as the usual.
+    {"name": "join-one-off", "as": "idle", "steps": [
+        ("GET", _J + "?mode=oneoff"),
+        ("POST", _J + "/one-off", {"mode": "oneoff", "base_id": "other", "drink_name": ""}, HX),
+        ("POST", _J + "/one-off", {"mode": "oneoff", "base_id": "piccolo", "location": "Tearoom"}, HX),
+        ("GET", "/"),
+    ]},
+    {"name": "join-new-usual", "as": "drinkless", "steps": [
+        ("GET", _J),
+        ("POST", _J + "/usual", {}, HX),
+        ("POST", _J + "/one-off", {"mode": "new_usual", "base_id": "cappuccino", "size": "large",
+                                   "save_usual": "1"}, HX),
+        ("GET", "/"),
+    ]},
+    # Refusals: the buyer fills the order and locks it, and a colleague on
+    # the same device (claiming another name) is turned away.
+    {"name": "join-refused", "as": "advance", "steps": [
+        ("GET", _J),
+        ("POST", "/orders/{order_id}/cap", {"max_drinks": "1"}, HX),
+        ("POST", "/onboard/claim/{other}", {}, HX),
+        ("GET", _J),
+        ("POST", _J + "/usual", {}, HX),
+        ("POST", _J + "/guest", {"display_name": "Late", "base_id": "latte", "mode": "colleague"}, HX),
+        ("POST", "/onboard/claim/{uid}", {}, HX),
+        ("POST", "/orders/{order_id}/cap", {"max_drinks": "20"}, HX),
+        ("POST", "/orders/{order_id}/joins/close", {}, HX),
+        ("POST", "/onboard/claim/{other}", {}, HX),
+        ("GET", _J),
+        ("POST", _J + "/usual", {}, HX),
+        ("POST", _J + "/one-off", {"base_id": "latte"}, HX),
+        ("GET", "/j/{closed_code}"),
+    ]},
+    # Unknown codes count against the address; a device that joined the
+    # order is never refused.
+    {"name": "join-attempts", "as": "new", "steps": [
+        *[("GET", "/j/BBBBBB") for _ in range(10)],
+        ("GET", _J),
+        ("GET", "/join?code={advance_code}"),
+        ("GET", "/join?code={code}", None, {"Cookie": "join={legacy_join}"}),
+        ("GET", "/j/{code}", None, {"Cookie": "join={legacy_join}"}),
+    ]},
+    # The Python app's join cookie, from someone part way through an order
+    # at the move: the guest's line in the ordered order, and the cancelled
+    # order.
+    {"name": "join-legacy-cookie", "as": "new", "steps": [
+        ("GET", "/j/{code}", None, {"Cookie": "join={legacy_join}"}),
+        ("GET", "/j/{code}", None, {**HX, "Cookie": "join={legacy_join}"}),
+        ("GET", "/j/{cancelled_code}", None, {"Cookie": "join={legacy_join}"}),
+        ("GET", "/j/{closed_code}", None, {"Cookie": "join={legacy_join}"}),
+        ("GET", "/join/save/{code}", None, {"Cookie": "join={legacy_join}"}),
+        ("GET", "/"),
+    ]},
+    # A guest keeping their drink as their usual, under a name on the roster.
+    {"name": "join-save-taken", "as": "new", "steps": [
+        ("POST", _J + "/guest", {"display_name": "{other_name}", "base_id": "long_black"}, HX),
+        ("GET", "/join/save/{advance_code}"),
+        ("POST", "/join/save/{advance_code}/new", {"display_name": " "}),
+        ("POST", "/join/save/{advance_code}/new", {"display_name": "{other_name}"}),
+        ("POST", "/join/save/{advance_code}/claim", {}),
+        ("GET", "/"),
+        ("GET", _J),
+    ]},
+    {"name": "join-save-new", "as": "new", "steps": [
+        ("POST", _J + "/guest", {"display_name": "{other_name}", "base_id": "long_black"}, HX),
+        ("POST", "/join/save/{advance_code}/new", {"display_name": "  Brand   New Person  "}),
+        ("GET", "/"),
+        ("GET", "/join/save/{advance_code}"),
+    ]},
+    {"name": "join-save-free", "as": "new", "steps": [
+        ("POST", _J + "/guest", {"display_name": "Wholly Unknown", "base_id": "chai_latte"}, HX),
+        ("GET", "/join/save/{advance_code}"),
+        ("GET", "/"),
+    ]},
+    {"name": "join-dialog", "as": "roster", "steps": [
+        ("GET", "/join?dialog=1&code={advance_code}", None, HX),
+        ("GET", "/join?dialog=1&code=bktwqv", None, HX),
+        ("GET", "/join?code={advance_code}"),
+    ]},
+]
+
 # ---------------------------------------------------------------- Stage 4: statistics
 
 # The fixture fills every statistics section. The waiting sections and the
