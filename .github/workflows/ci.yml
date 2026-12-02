@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  ci:
+    # The platform's checks, container probe and image publishing. Renovate
+    # proposes updates to this pin; a person merges them.
+    uses: uppertoe/vps-app-kit/.github/workflows/app-ci.yml@72680e5ef6093da8842bdfdfa0b1f0061733645d
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    # Push to deploy: with this secret set, each published image asks the
+    # fleet's Renovate runner for a servers pass, and the servers that run the
+    # app pick it up in minutes. Without it, they pick it up at the daily run.
+    secrets:
+      RENOVATE_DISPATCH_TOKEN: ${{ secrets.RENOVATE_DISPATCH_TOKEN }}
