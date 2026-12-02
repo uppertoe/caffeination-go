@@ -9,10 +9,16 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/uppertoe/vps-app-kit/router"
@@ -92,6 +98,11 @@ func main() {
 	if contact == "" {
 		contact = b.ContactEmail
 	}
+	if cfg.DeviceKey == "" {
+		if cfg.DeviceKey, err = keptDeviceKey(filepath.Join(filepath.Dir(cfg.SQLitePath), "device.key")); err != nil {
+			fatal(err)
+		}
+	}
 	ctx := context.Background()
 	st, err := store.Open(ctx, cfg.SQLitePath)
 	if err != nil {
@@ -118,6 +129,35 @@ func snapshotLoop(ctx context.Context, log *slog.Logger, dbPath, dest string) {
 	sqlitex.SnapshotEvery(ctx, dbPath, dest, time.Hour, func(err error) {
 		log.Error("snapshot failed", "err", err)
 	})
+}
+
+// keptDeviceKey reads the device-cookie key kept at path, making it the
+// first time: 32 random bytes as hex, readable by the app's user only. It is
+// kept on the data volume, so that restarts and new images sign no device
+// out, and outside the snapshot folder, so that backups do not carry it.
+func keptDeviceKey(path string) (string, error) {
+	if b, err := os.ReadFile(path); err == nil {
+		if k := strings.TrimSpace(string(b)); len(k) >= 32 {
+			return k, nil
+		}
+		return "", fmt.Errorf("%s holds no usable key; delete it to make a new one", path)
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	k := hex.EncodeToString(raw)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return "", fmt.Errorf("keeping a device key at %s: %w", path, err)
+	}
+	if _, err := f.WriteString(k + "\n"); err != nil {
+		f.Close()
+		return "", err
+	}
+	return k, f.Close()
 }
 
 func envOr(k, def string) string {

@@ -52,7 +52,8 @@ type Config struct {
 	Timezone string
 
 	// DeviceKey signs the device cookies (package device): at least 32
-	// characters, such as from openssl rand -hex 32.
+	// characters, such as from openssl rand -hex 32. Unset, the app makes
+	// one and keeps it in DeviceKeyFile, beside the database.
 	DeviceKey string
 	// LegacySecretKey is the Python app's SECRET_KEY, so that the cookies it
 	// signed are read once and rewritten. Unset, they are ignored.
@@ -114,9 +115,11 @@ func Load() (Config, error) {
 		// with a real key.
 		c.DeviceKey = devDeviceKey
 	}
+	// Unset on a server, the key is made once and kept on the data volume
+	// (DeviceKeyFile), so that a restart signs no device out.
 	if c.DeviceKey == devDeviceKey && !local {
 		errs = append(errs, errors.New("DEVICE_KEY is the development key; make one with openssl rand -hex 32"))
-	} else if len(c.DeviceKey) < 32 {
+	} else if c.DeviceKey != "" && len(c.DeviceKey) < 32 {
 		errs = append(errs, errors.New("DEVICE_KEY must be at least 32 characters; make one with openssl rand -hex 32"))
 	}
 	if c.LegacySecretKey == "dev-only-change-me" && !local {
