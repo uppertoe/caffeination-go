@@ -41,7 +41,7 @@ Then add `internal/web/templates/rota.html`:
 ```
 
 Run `make generate`: the new path appears in the Caddy snippet with the same
-guard. Add the page to `PAGES` in `e2e/browser_check.py`, and add a test in
+guard. Add the page to a journey in `e2e/browser_check.py`, and add a test in
 `internal/web/web_test.go` that requests it as someone who should be admitted
 and as someone who should not.
 

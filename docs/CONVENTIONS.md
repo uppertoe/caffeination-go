@@ -46,7 +46,8 @@ Every form works without JavaScript: give it `method` and `action` as well as
   the `Remote-*` headers set, as `web_test.go` does. Test each route as
   someone who should be admitted and as someone who should not.
 - `e2e/browser_check.py` opens every page in a real browser and fails on
-  anything the CSP blocks. Add each new page to its `PAGES` list.
+  anything the CSP blocks. Add each new page or interaction to one of its
+  journeys (`JOURNEYS`).
 
 ## Layout
 
