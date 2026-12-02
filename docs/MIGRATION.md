@@ -112,3 +112,11 @@ work on one area does not touch another's files.
 
 - 2026-12-02: repository created from vps-app-template; kit v0.9.0; this plan
   written.
+- 2026-12-02: Stages 1 and 2 (home, people, orders, and the buyer's side of
+  sharing) ported on branch `stage-1-2-orders`. Page and write parity pass
+  apart from the buyer's poll, whose `hx-trigger` conditions htmx cannot
+  evaluate under the CSP (the `x-poll` directive in `app.js` fires it).
+  `internal/sharing` and `internal/joining` hold all of `sharing.py` and
+  `joining.py` apart from the signed join cookie, so Stage 3 adds only the
+  joiner's pages. Rebuild the fixture just before a parity run: the edit
+  window checks depend on how long ago it was made.
