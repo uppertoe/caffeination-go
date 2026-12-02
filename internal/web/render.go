@@ -72,7 +72,7 @@ func parsePages(s *Server) (*pages, error) {
 		if strings.HasPrefix(base, "_") || base == "layout.html" {
 			continue
 		}
-		t, err := template.New(base).Funcs(funcs).ParseFS(embedded, append([]string{f}, partials...)...)
+		t, err := template.New(base).Funcs(funcs).ParseFS(embedded, append(append([]string{}, partials...), f)...)
 		if err != nil {
 			return nil, fmt.Errorf("template %s: %w", base, err)
 		}
@@ -137,8 +137,6 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, p pa
 
 // renderPartial writes one partial, for an htmx response. The partial
 // receives the view, with its own data in .Data.
-//
-//lint:ignore U1000 used from Stage 1 of docs/MIGRATION.md
 func (s *Server) renderPartial(w http.ResponseWriter, r *http.Request, status int, name string, data any) {
 	var buf bytes.Buffer
 	if err := s.pages.byName["_partials"].ExecuteTemplate(&buf, name, s.newView(r, data)); err != nil {
@@ -150,8 +148,6 @@ func (s *Server) renderPartial(w http.ResponseWriter, r *http.Request, status in
 
 // renderString renders a partial to a string, for a response that joins
 // several, or sends one in a header.
-//
-//lint:ignore U1000 used from Stage 1 of docs/MIGRATION.md
 func (s *Server) renderString(r *http.Request, name string, data any) (string, error) {
 	var buf bytes.Buffer
 	err := s.pages.byName["_partials"].ExecuteTemplate(&buf, name, s.newView(r, data))

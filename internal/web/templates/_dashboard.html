@@ -1,0 +1,64 @@
+{{- /* On a wide screen: your card across the top, then your order and the
+   till summary on the left beside the roster on the right. A phone keeps
+   the single column. */ -}}
+{{with .Data}}
+{{- /* An advance order whose joins have closed and that has not been
+   placed, shown until the buyer sends Ordered or clears it. */}}
+{{- range .Reminders}}
+<article class="reminder">
+  <p>Joins for {{deref .Share.Name}} closed at {{.Share.ClosesSentence}}. The order has {{number_word .Share.DrinkCount}} {{if eq .Share.DrinkCount 1}}drink{{else}}drinks{{end}} and has not been placed yet.</p>
+  <a href="/orders/{{.ID}}" role="button">Open the order</a>
+</article>
+{{- end}}
+{{- /* On a phone or tablet, a bar of the page's sections that stays at the
+   top and marks the one in view (app.js). */}}
+<nav class="dash-sections" aria-label="Sections">
+  <a href="#dash-you">You</a>
+  <a href="#order-list">Order <span class="dash-count" data-drink-count{{if not .DrinkCount}} hidden{{end}}>{{.DrinkCount}}</span></a>
+  <a href="#share-panel">Shared <span class="dash-live" aria-hidden="true"{{if not (and .Share (not .Share.Closed))}} hidden{{end}}></span></a>
+  <a href="#roster-picker">Add</a>
+</nav>
+<div class="dash-layout">
+<div class="dash-left">
+<article class="dash-top" id="dash-you">
+  {{template "_dash_header.html" $}}
+
+  {{template "_drink_card.html" $}}
+
+  {{- /* The way in for someone told a code out loud rather than shown the
+     QR, then the way into the statistics page: a title, a thin bar of the
+     department's drinks with small labels under the wider segments, and a
+     chevron. */}}
+  <a class="stats-teaser join-teaser" href="/join" hx-get="/join?dialog=1" hx-target="#join-dialog" hx-swap="innerHTML">
+    <span class="teaser-title">Join an order with a code</span>
+    <svg class="teaser-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" /></svg>
+  </a>
+  <a class="stats-teaser" href="/stats">
+    <span class="teaser-title">Department statistics</span>
+    <svg class="teaser-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" /></svg>
+    {{- with .Headline}}
+    <span class="teaser-bar" role="img" aria-label="The department’s usual drinks: {{range $i, $seg := .Segments}}{{if $i}}, {{end}}{{$seg.Label}} {{pct $seg.Share}}%{{end}}">
+      {{range .Segments}}<span class="print-seg c{{.Colour}}" data-left="{{printf "%.2f" .Start}}" data-width="{{printf "%.2f" (times100 .Share)}}" title="{{.Label}}: {{pct .Share}}%"></span>{{end}}
+    </span>
+    <span class="teaser-labels" aria-hidden="true">
+      {{range .Segments}}{{if ge .Share 0.12}}<span data-left="{{printf "%.2f" .Start}}" data-max-width="{{printf "%.2f" (times100 .Share)}}">{{.Label}} {{pct .Share}}%</span>{{end}}{{end}}
+    </span>
+    {{- end}}
+  </a>
+</article>
+
+{{template "_order_main.html" $}}
+</div>
+
+{{template "_order_side.html" $}}
+
+{{- /* Where the sharing and planning dialogs are loaded. */}}
+<div id="share-dialog"></div>
+{{- /* Where the join dialog is loaded. */}}
+<div id="join-dialog"></div>
+
+<section id="new-person-slot">
+  {{template "_new_person_slot.html" (sub $ .NewPerson)}}
+</section>
+</div>
+{{end}}

@@ -2449,3 +2449,7 @@ html.band-gone .advance-strip { transform: none; visibility: visible; }
 .share-head dialog { font-weight: normal; }
 .stop-effects { margin: 0 0 0.6rem; padding-left: 1.2rem; }
 .stop-effects li { margin-bottom: 0.3rem; list-style: disc; }
+
+/* Values the Python templates wrote in style attributes, which the Content
+   Security Policy does not allow. */
+#till-summary textarea { font-family: ui-monospace, monospace; }

@@ -1,0 +1,108 @@
+{{- /* Shared drink-builder controls. The surrounding form or slot is an
+   Alpine component with the drink fields (drinkFields in app.js); its
+   starting state comes from data-initial. Shots and own cup take their
+   starting state from the server, so they need no Alpine state. Called
+   with the drink form itself, not the page's view:
+   {{template "_drink_fields.html" .Data}}. WithoutNotes leaves out own cup,
+   notes and the served note. */ -}}
+<label>
+  Base drink
+  <select name="base_id" x-model="baseId">
+    {{- range .Drinks}}
+    <option value="{{.ID}}">{{.Display}}</option>
+    {{- end}}
+  </select>
+</label>
+
+{{- /* "Something else": the person names the drink. Disabled while hidden,
+   so another drink's form never sends it. */}}
+<label x-show="rule.named" x-cloak>
+  Name of the drink
+  <input type="text" name="drink_name" maxlength="40"
+         value="{{.Initial.DrinkName}}"
+         placeholder="For example, Coke Zero or peppermint tea"
+         x-bind:disabled="notNamed">
+</label>
+
+<fieldset x-show="hasShots" x-cloak>
+  <legend>Shots</legend>
+  <div class="pill-row">
+    <label><input type="radio" name="shots" value="1" {{if .Initial.SingleShot}}checked{{end}}> Single</label>
+    <label><input type="radio" name="shots" value="2" {{if .Initial.DoubleShot}}checked{{end}}> Double</label>
+  </div>
+</fieldset>
+
+<fieldset x-show="hasTemp" x-cloak>
+  <legend>Temperature</legend>
+  <div class="pill-row">
+    <label><input type="radio" name="temp" value="hot" x-model="temp"> Hot</label>
+    <label x-show="rule.allowsExtraHot"><input type="radio" name="temp" value="extra_hot" x-model="temp"> Extra hot</label>
+    <label x-show="rule.allowsIced"><input type="radio" name="temp" value="iced" x-model="temp"> Iced</label>
+  </div>
+</fieldset>
+
+<fieldset x-show="rule.sized" x-cloak>
+  <legend>Size</legend>
+  <div class="pill-row">
+    <label><input type="radio" name="size" value="small" x-model="size"> Small</label>
+    <label><input type="radio" name="size" value="regular" x-model="size"> Regular</label>
+    <label><input type="radio" name="size" value="large" x-model="size"> Large</label>
+  </div>
+</fieldset>
+
+<label x-show="needsMilk" x-cloak>
+  Milk
+  <select name="milk" x-model="milk">
+    {{- range .MilkOptions}}
+    <option value="{{.Value}}">{{.Label}}</option>
+    {{- end}}
+  </select>
+</label>
+
+<fieldset x-show="rule.hasLength" x-cloak>
+  <legend>Length</legend>
+  <div class="pill-row">
+    <label><input type="radio" name="length" value="short" x-model="length"> Short</label>
+    <label><input type="radio" name="length" value="long" x-model="length"> Long</label>
+  </div>
+</fieldset>
+
+<label x-show="rule.allowsStrength" x-cloak>
+  Strength
+  <select name="strength" x-model="strength">
+    {{- range .StrengthOptions}}
+    <option value="{{.Value}}">{{.Label}}</option>
+    {{- end}}
+  </select>
+</label>
+
+<label x-show="rule.allowsSweetener" x-cloak>
+  Sweetener
+  <select name="sweetener" x-model="sweetener">
+    {{- range .SweetenerOptions}}
+    <option value="{{.Value}}">{{.Label}}</option>
+    {{- end}}
+  </select>
+</label>
+
+{{- if not .WithoutNotes}}
+<label class="check-label">
+  <input type="checkbox" name="own_cup" value="1" {{if .Initial.OwnCup}}checked{{end}}>
+  Own cup
+</label>
+
+<label>
+  Notes
+  <input
+    type="text"
+    name="notes"
+    maxlength="80"
+    x-model="notes"
+    placeholder="e.g. double shot, extra hot, light foam"
+  />
+</label>
+
+<p x-show="rule.servedNote" x-cloak class="muted">
+  <small x-text="rule.servedNote"></small>
+</p>
+{{- end}}

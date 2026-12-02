@@ -1,0 +1,238 @@
+{{- /* Sharing the order with a join code. Lives beside the order, and comes
+   back out of band (OOB) with every add or remove, because its drink count
+   changes with them. Its own controls swap just this element.
+
+   States: not shared (buttons that open the sharing form in a dialog),
+   shared (Share), which shows accepting, full or closed, placed (Ordered or
+   On the way), and complete (Completed). */ -}}
+{{define "share_ready_form" -}}
+{{- /* Telling everyone the drinks are ready, with an optional message. Ready
+   completes the order; the order stays on screen as it was (frozen) and
+   this panel says so. Done, the same structure holds the message and, in
+   the button's place, Close, so that nothing moves. */ -}}
+<form class="share-update{{if and (not .Enabled) (not .Done)}} is-off{{end}}" hx-post="{{.OB}}/status" hx-target="#share-panel" hx-swap="outerHTML">
+  <fieldset{{if not .Enabled}} disabled{{end}}>
+  <input type="hidden" name="status" value="ready">
+  <label>
+    Message (optional):
+    <input type="text" name="message" maxlength="140" autocomplete="off"{{if .Done}} value="{{.Message}}" disabled{{end}}>
+  </label>
+  {{- if .Done}}
+  <button type="button" class="share-step" hx-get="{{.OB}}" hx-target="#order-section" hx-swap="outerHTML show:window:top">{{template "icon" "check"}}<span>Close</span></button>
+  {{- else}}
+  <button type="submit" class="share-step">{{template "icon" "send"}}<span>Tell colleagues it is ready</span></button>
+  {{- end}}
+  </fieldset>
+</form>
+{{- end}}
+{{define "share_stages" -}}
+{{- /* Where the order stands: taking drinks, then locked, then ready. */ -}}
+{{- $locked := and .Closed (not .Ready)}}{{$taking := and (not .Closed) (not .Ready)}}
+<ol class="share-stages" aria-label="Order progress">
+  <li class="is-done{{if $taking}} is-current{{end}}"{{if $taking}} aria-current="step"{{end}}>Taking drinks</li>
+  <li class="{{if or .Closed .Ready}}is-done{{end}}{{if $locked}} is-current{{end}}"{{if $locked}} aria-current="step"{{end}}>Locked</li>
+  <li class="{{if .Ready}}is-done is-current{{end}}"{{if .Ready}} aria-current="step"{{end}}>Ready</li>
+</ol>
+{{- end}}
+{{with .Data}}
+{{- if and .Completed (not .Share)}}
+<article id="share-panel" class="share-panel is-complete"{{if .OOB}} hx-swap-oob="true"{{end}}>
+  <p class="share-note is-ok">This order is complete. Colleagues who joined have been told that it is ready.</p>
+</article>
+{{- else if .Share}}
+{{- $done := .ReadyNow}}{{$s := .Share}}
+<article
+  id="share-panel"
+  class="share-panel{{if $done}} is-complete{{else if $s.Placed}} is-placed{{else if $s.Closed}} is-closed{{else if $s.Full}} is-full{{end}}"
+  {{if .OOB}}hx-swap-oob="true"{{end}}
+  data-joins="{{json .CodeJoins}}" data-order="{{.OB}}"
+  data-closes="{{if $s.Closed}}Locked{{else}}Closes {{$s.ClosesLabel}}{{end}}"
+  hx-target="#share-panel"
+  hx-swap="outerHTML"
+  x-data="sharePanel"
+  data-changing="{{if .ClosingError}}true{{end}}"
+>
+  {{- /* The × (everyday orders only) stops sharing. Once the order is ready
+     it only puts the panel away, as Close does; otherwise it asks first. */}}
+  {{- $stoppable := and (ne $s.Kind "advance") (not $s.Placed)}}
+  <header class="share-head" x-data="shareStop" x-on:keydown.escape.window="cancel">
+    <h2>{{if and $s.Name (not .OrderID)}}{{deref $s.Name}}{{else}}Shared order{{end}}</h2>
+    {{- if and $stoppable $done}}
+    <button type="button" class="share-x" aria-label="Close" title="Close" hx-get="{{.OB}}" hx-target="#order-section" hx-swap="outerHTML show:window:top">{{template "icon" "close"}}</button>
+    {{- else if $stoppable}}
+    <button type="button" class="share-x" aria-label="Stop sharing" title="Stop sharing" x-on:click="ask">{{template "icon" "close"}}</button>
+    <dialog x-bind:open="stopping" x-on:click.self="cancel">
+      <article>
+        <header><strong>Stop sharing</strong></header>
+        <ul class="share-cells advance-delete-facts">
+          <li>{{template "icon" "cup"}}<span>{{$s.DrinkCount}} {{if eq $s.DrinkCount 1}}drink{{else}}drinks{{end}}</span></li>
+          {{if $s.ByCode}}<li>{{template "icon" "code"}}<span>{{$s.ByCode}} by code</span></li>{{end}}
+        </ul>
+        <ul class="stop-effects">
+          <li>The code and link will stop working.</li>
+          {{if $s.ByCode}}<li>{{if eq $s.ByCode 1}}The drink{{else}}The {{number_word $s.ByCode}} drinks{{end}} added by code will be removed from your order, and those colleagues will see that their drink was removed.</li>{{end}}
+          <li>Your own order stays as it is.</li>
+        </ul>
+        <footer>
+          <button type="button" class="secondary outline" x-on:click="cancel">Keep sharing</button>
+          <button type="button" class="danger-solid" hx-post="/order/share/stop" hx-target="#order-section" hx-swap="outerHTML">Stop sharing</button>
+        </footer>
+      </article>
+    </dialog>
+    {{- end}}
+  </header>
+  {{- if $s.Placed}}
+  {{- /* Ordered or on the way: joins are over, so only the update remains. */}}
+  <ul class="share-cells">
+    <li>{{template "icon" "send"}}<span>{{deref $s.StatusLabel}}</span></li>
+    <li>{{template "icon" "cup"}}<span>{{$s.DrinkCount}} {{if eq $s.DrinkCount 1}}drink{{else}}drinks{{end}}</span></li>
+    <li>{{template "icon" "code"}}<span>{{$s.ByCode}} by code</span></li>
+    <li{{if not $s.Location}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if $s.Location}}Deliver to {{deref $s.Location}}{{else}}Each colleague chooses where to deliver{{end}}</span></li>
+  </ul>
+  {{- if $s.StatusMessage}}
+  <div class="share-message">
+    <span class="share-message-label">Your message:</span>
+    <p>{{deref $s.StatusMessage}}</p>
+  </div>
+  {{- end}}
+  {{template "share_stages" (dict "Closed" $s.Closed "Ready" false)}}
+  {{template "share_ready_form" (dict "OB" .OB "Enabled" true "Done" false "Message" "")}}
+  {{- else}}
+  {{- /* Kept while the order is locked, rather than removed, so that locking
+     never moves the page. */}}
+  <div class="share-code">
+    <p class="share-code-label">Colleagues can add a drink with this code:</p>
+    <div class="share-qr">{{with .QR}}<svg viewBox="0 0 {{.Width}} {{.Width}}" class="segno"><path fill="#fff" d="M0 0h{{.Width}}v{{.Width}}h-{{.Width}}z"/><path class="qrline" stroke="#000" d="{{.Path}}"/></svg>{{end}}</div>
+    <p class="share-code-text" aria-label="Code {{spaced $s.Code}}">{{$s.CodeDisplay}}</p>
+    <p class="share-code-help">Colleagues can also enter the code at {{.JoinHost}}/join.</p>
+    {{- /* For a group chat: on a phone, the phone's own share sheet;
+       elsewhere, the invitation copied, a sentence and then the link. */}}
+    <div class="share-link-row">
+    <button type="button" class="secondary outline share-link"
+      x-data="shareLink" data-url="{{.JoinURL}}" data-title="{{deref $s.Name}}" data-text="{{$s.Invite}}:"
+      x-on:click="share">
+      {{template "icon" "message"}}
+      <span x-show="sheet" x-cloak>Share link</span>
+      <span x-show="showCopy">Copy invitation</span>
+      <span x-show="showCopied" x-cloak>Copied ✓</span>
+    </button>
+    {{- /* The bare link, for an email or a calendar invite. */}}
+    <button type="button" class="secondary outline icon-circle share-link-only"
+      x-data="linkOnly" data-url="{{.JoinURL}}"
+      x-bind:aria-label="label" aria-label="Copy the link only" title="Copy the link only"
+      x-on:click="copy">
+      <span x-show="notCopied">{{template "icon" "link"}}</span>
+      <span x-show="copied" x-cloak>{{template "icon" "check"}}</span>
+    </button>
+    </div>
+    {{- /* Notices while this page is open. Hidden where the browser has no
+       notifications. */}}
+    <div class="share-notify" x-data="caffeineNotify" x-show="supported" x-cloak>
+      <button type="button" class="link-button" x-show="canAsk" x-on:click="ask">Notify me when a colleague adds a drink</button>
+      <p x-show="granted">This tab will notify you when a colleague adds a drink.</p>
+      <p x-show="denied">Your browser is blocking notifications from this site.</p>
+    </div>
+  </div>
+  {{template "share_stages" (dict "Closed" $s.Closed "Ready" $done)}}
+  {{- /* Both steps are always shown, in order, and the one that does not
+     apply yet (or any more) is greyed out, so that moving between them
+     never moves the page. */}}
+  {{- if $s.Full}}
+  <p class="share-note is-alert{{if $s.Closed}} is-off{{end}}">
+    {{- if $s.DefaultCap -}}
+    This order has {{number_word $s.DrinkCount}} drinks, which is about as many as one person can carry. Colleagues cannot add more unless you allow more drinks.
+    {{- else -}}
+    This order has reached its limit of {{number_word $s.MaxDrinks}} {{if eq $s.MaxDrinks 1}}drink{{else}}drinks{{end}}. Colleagues cannot add more unless you allow more drinks.
+    {{- end -}}
+  </p>
+  {{- end}}
+  <button type="button" class="share-step{{if $s.Closed}} is-done-step{{end}}" hx-post="{{.OB}}/joins/close"{{if or $s.Closed $done}} disabled{{end}}>{{template "icon" "lock"}}<span>Lock the order</span></button>
+  {{template "share_ready_form" (dict "OB" .OB "Enabled" $s.Closed "Done" $done "Message" .ReadyMessage)}}
+  <div class="share-links">
+    {{- if $done}}
+    <span class="link-button share-links-note">Colleagues have been told that it is ready.</span>
+    {{- else if $s.Closed}}
+    <button type="button" class="link-button" hx-post="{{.OB}}/joins/extend" x-show="notChanging">Reopen for 15 minutes</button>
+    {{- else if ne $s.Kind "advance"}}
+    <button type="button" class="link-button" hx-post="{{.OB}}/joins/extend">Allow 15 more minutes</button>
+    {{- end}}
+    {{- if and (eq $s.Kind "advance") (not $done)}}
+    <button type="button" class="link-button" x-on:click="startChange" x-show="notChanging">Change closing time</button>
+    {{- end}}
+  </div>
+  {{- if eq $s.Kind "advance"}}
+  {{- /* Moving an advance order's closing time. A time already past closes
+     joins at once. */}}
+  <form class="share-closing" hx-post="{{.OB}}/closing" x-show="changing"{{if not .ClosingError}} x-cloak{{end}}>
+    {{if .ClosingError}}<p class="share-error" role="alert">{{.ClosingError}}</p>{{end}}
+    <label>
+      Joins close:
+      <input type="datetime-local" name="closes_at" value="{{if .ClosingValue}}{{.ClosingValue}}{{else}}{{$s.ClosesInput}}{{end}}">
+    </label>
+    <div class="share-actions">
+      <button type="submit">Save closing time</button>
+      <button type="button" class="secondary outline" x-on:click="stopChange">Cancel</button>
+    </div>
+  </form>
+  {{- end}}
+  <ul class="share-cells">
+    <li>{{if $s.Closed}}{{template "icon" "lock"}}{{else}}{{template "icon" "clock"}}{{end}}<span>{{if $s.Closed}}Closed at{{else}}Joins close at{{end}} {{$s.ClosesLabel}}</span></li>
+    <li{{if $s.Full}} class="is-alert"{{end}}>{{template "icon" "cup"}}<span>{{$s.DrinkCount}} of {{$s.MaxDrinks}} {{if eq $s.MaxDrinks 1}}drink{{else}}drinks{{end}}</span></li>
+    <li>{{template "icon" "code"}}<span>{{$s.ByCode}} by code</span></li>
+    <li{{if not $s.Location}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if $s.Location}}Deliver to {{deref $s.Location}}{{else}}Each colleague chooses where to deliver{{end}}</span></li>
+  </ul>
+    <div class="share-stepper" role="group" aria-label="Drinks allowed">
+      <span class="share-stepper-label">Drinks allowed:</span>
+      <button type="button" class="secondary outline icon-circle" aria-label="Allow one fewer drink" hx-post="{{.OB}}/cap" hx-vals='{"max_drinks": {{add $s.MaxDrinks -1}}}'{{if or (le $s.MaxDrinks 1) $done}} disabled{{end}}>{{template "icon" "minus"}}</button>
+      <span class="share-stepper-value">{{$s.MaxDrinks}} {{if eq $s.MaxDrinks 1}}drink{{else}}drinks{{end}}</span>
+      <button type="button" class="secondary outline icon-circle" aria-label="Allow one more drink" hx-post="{{.OB}}/cap" hx-vals='{"max_drinks": {{add $s.MaxDrinks 1}}}'{{if or (ge $s.MaxDrinks 40) $done}} disabled{{end}}>{{template "icon" "plus"}}</button>
+    </div>
+  {{- if and .Live (not $done)}}
+  {{- /* The poll. It lives in this panel, so each swap brings a fresh
+     version and the poll stops when the order is no longer shared and open.
+     The poll directive (app.js) fires it every 5 seconds while the tab is
+     visible and every 20 seconds while it is not. */}}
+  <div hidden
+    hx-get="{{.OB}}/live?v={{.LiveVersion}}"
+    hx-trigger="poll"
+    x-data x-poll
+    hx-swap="none"></div>
+  {{- end}}
+  <div class="share-replace" x-data="shareReplace">
+    <span id="share-replace-label">Replace the code</span>
+    <button type="button" class="secondary outline icon-circle" aria-labelledby="share-replace-label" x-on:click="ask"{{if $done}} disabled{{end}}>{{template "icon" "refresh"}}</button>
+    {{- /* Replacing shuts out anyone who has the old code but has not
+       joined, so the buyer confirms first. */}}
+    <dialog class="share-replace-dialog" x-bind:open="confirming" x-on:click.self="cancel" x-on:keydown.escape.window="cancel">
+      <article>
+        <header><h2>Replace the code</h2></header>
+        <ul class="share-cells replace-old"><li class="is-alert">{{template "icon" "warning"}}<span><s>{{$s.CodeDisplay}}</s></span></li></ul>
+        <p>Colleagues who have not joined will need the new code.</p>
+        <footer>
+          <button type="button" class="secondary outline" x-on:click="cancel">Cancel</button>
+          <button type="button" hx-post="{{.OB}}/code/replace">Replace the code</button>
+        </footer>
+      </article>
+    </dialog>
+  </div>
+  {{- end}}
+</article>
+{{- else}}
+{{- /* The order's two starting points side by side. Once the buyer has
+   advance orders, planning another is offered with their list instead. */}}
+<div id="share-panel" class="share-start"{{if .OOB}} hx-swap-oob="true"{{end}}>
+  <div class="share-actions">
+    <div class="share-option">
+      <button type="button" class="secondary outline" hx-get="/order/share" hx-target="#share-dialog" hx-swap="innerHTML" aria-describedby="share-option-now">Share this order</button>
+      <small id="share-option-now">Colleagues add their drinks to your order now.</small>
+    </div>
+    {{- if and (not .OrderID) (not .Advance)}}
+    <div class="share-option advance-ui">
+      <button type="button" class="secondary outline" hx-get="/orders/new" hx-target="#share-dialog" hx-swap="innerHTML" aria-describedby="share-option-later">Plan an advance order</button>
+      <small id="share-option-later">A separate order for later, such as a meeting or tomorrow's coffee run.</small>
+    </div>
+    {{- end}}
+  </div>
+</div>
+{{- end}}
+{{end}}

@@ -1,0 +1,16 @@
+{{- /* Inside the Delete dialog of an advance order's band: the order's
+   drinks and how many joined by code, then the confirmation. Deleting is
+   the order's Clear: it is recorded as cancelled, joiners are told, and the
+   page goes home. */ -}}
+{{with .Data}}
+<header><strong>Delete {{if and .Share .Share.Name}}{{deref .Share.Name}}{{else}}this order{{end}}</strong></header>
+<ul class="share-cells advance-delete-facts">
+  <li>{{template "icon" "cup"}}<span>{{.DrinkCount}} {{if eq .DrinkCount 1}}drink{{else}}drinks{{end}}</span></li>
+  {{if and .Share .Share.ByCode}}<li>{{template "icon" "code"}}<span>{{.Share.ByCode}} joined by code</span></li>{{end}}
+</ul>
+{{if and .Share .Share.ByCode}}<p>Colleagues who joined will see that the order has been cancelled.</p>{{end}}
+<footer>
+  <button type="button" class="secondary outline" x-on:click="cancelDelete">Cancel</button>
+  <button type="button" class="danger-solid" hx-post="/orders/{{.OrderIDValue}}/clear">Delete order</button>
+</footer>
+{{end}}

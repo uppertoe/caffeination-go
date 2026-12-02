@@ -1,0 +1,20 @@
+{{- /* "Share this order" and "Plan an advance order", in a dialog over the
+   page, fetched into #share-dialog. A refused form comes back here with its
+   error; sharing swaps the sharing panel in out of band and empties this
+   slot; planning goes to the new order's page. */ -}}
+{{with .Data}}
+<dialog open class="new-person-dialog share-dialog{{if .Advance}} advance-ui{{end}}"
+  x-data="shareDialog" data-when="{{.When}}"
+  x-bind:open="open" x-on:click.self="close" x-on:keydown.escape.window="close">
+  <article>
+    <header><h2>{{if .Advance}}Plan an advance order{{else}}Share this order{{end}}</h2></header>
+    <form hx-post="{{if .Advance}}/orders{{else}}/order/share{{end}}" hx-target="#share-dialog" hx-swap="innerHTML">
+      {{template "_share_form_fields.html" .}}
+      <div class="grid dialog-actions">
+        <button type="submit">{{if .Advance}}Plan this order{{else}}Share this order{{end}}</button>
+        <button type="button" class="secondary outline" x-on:click="close">Cancel</button>
+      </div>
+    </form>
+  </article>
+</dialog>
+{{end}}

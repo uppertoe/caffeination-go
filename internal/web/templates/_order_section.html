@@ -1,0 +1,5 @@
+{{- /* The order section as a response: the left-hand part, which the
+   request targets, and the right-hand part out of band. A full page places
+   the two separately (_dashboard.html, order_page.html). */ -}}
+{{template "_order_main.html" .}}
+{{template "_order_side.html" (flag . "SideOOB")}}

@@ -1,0 +1,28 @@
+<header class="dash-header" id="dash-header">
+  <form
+    class="name-edit"
+    hx-post="/me/rename"
+    hx-target="#dash-header"
+    hx-swap="outerHTML"
+  >
+    <fieldset role="group">
+      <input
+        name="display_name"
+        value="{{.Data.Value}}"
+        maxlength="40"
+        autofocus
+        autocomplete="off"
+        aria-label="Your name"
+      />
+      <button type="submit">Save</button>
+      <button
+        type="button"
+        class="secondary outline"
+        hx-get="/me/header"
+        hx-target="#dash-header"
+        hx-swap="outerHTML"
+      >Cancel</button>
+    </fieldset>
+    {{if .Data.Error}}<p role="alert" class="form-error"><small>{{.Data.Error}}</small></p>{{end}}
+  </form>
+</header>

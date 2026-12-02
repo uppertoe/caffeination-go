@@ -1,0 +1,9 @@
+{{- /* Response to Add or Remove in a roster row: the row in its new state,
+   then the articles that changed, out of band. Data is the order section
+   with OOB set, and Entry and EntryInactive. */ -}}
+{{template "_roster_row.html" (dict "P" .Data.Entry "Inactive" .Data.EntryInactive "RowOOB" false "OB" .Data.OB)}}
+{{template "_order_list.html" .}}
+{{template "_till_summary.html" .}}
+{{- /* Only once shared: its drink count changes. Unshared, leaving it alone
+   keeps an open sharing form intact. */}}
+{{if .Data.Share}}{{template "_share_panel.html" .}}{{end}}

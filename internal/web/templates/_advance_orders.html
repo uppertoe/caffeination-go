@@ -1,0 +1,37 @@
+{{- /* The buyer's advance orders, listed under the everyday order, each with
+   the same two facts and a link to its own page. Rendered with the
+   everyday order's section only. */ -}}
+{{with .Data}}
+{{- if .Advance}}
+<article id="advance-orders" class="advance-ui"{{if .OOB}} hx-swap-oob="true"{{end}}>
+  <header><h2>Advance orders</h2></header>
+  <ul class="advance-list">
+    {{- range .Advance}}
+    <li>
+      <a href="/orders/{{.ID}}" class="advance-link">
+        <span class="advance-name">{{deref .Share.Name}}</span>
+        <svg class="teaser-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" /></svg>
+        <ul class="share-cells">
+          {{- if .Share.Placed}}
+          <li>{{template "icon" "send"}}<span>{{deref .Share.StatusLabel}}</span></li>
+          {{- else if .Share.Closed}}
+          <li class="is-alert">{{template "icon" "lock"}}<span>Closed at {{.Share.ClosesLabel}}</span></li>
+          {{- else}}
+          <li>{{template "icon" "clock"}}<span>Joins close at {{.Share.ClosesLabel}}</span></li>
+          {{- end}}
+          <li{{if .Share.Full}} class="is-alert"{{end}}>{{template "icon" "cup"}}<span>{{.Share.DrinkCount}} of {{.Share.MaxDrinks}} {{if eq .Share.MaxDrinks 1}}drink{{else}}drinks{{end}}</span></li>
+        </ul>
+      </a>
+    </li>
+    {{- end}}
+  </ul>
+  {{template "_advance_plan.html"}}
+</article>
+{{- else if .Share}}
+{{- /* The everyday order is shared, so planning moves here from beside it. */}}
+<div id="advance-orders"{{if .OOB}} hx-swap-oob="true"{{end}}>{{template "_advance_plan.html"}}</div>
+{{- else}}
+{{- /* Empty, but present, so that sharing can swap the button in. */}}
+<div id="advance-orders"{{if .OOB}} hx-swap-oob="true"{{end}}></div>
+{{- end}}
+{{end}}

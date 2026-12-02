@@ -1,0 +1,56 @@
+{{- /* An advance order's own page: the same order section as the home page,
+   for this order, framed as a separate session, with a band in place of the
+   site header and a slim strip that takes the band's place once the band
+   has scrolled away. */ -}}
+{{define "title"}}{{.Data.OrderTitle}} · {{.Site.AppName}}{{end}}
+
+{{define "brand"}}
+{{- with .Data}}
+<header class="advance-band" id="advance-band" x-data="advanceBand" x-on:keydown.escape.window="cancelDelete">
+  <div class="advance-band-top">
+    <a href="/" class="advance-back">{{template "icon" "back"}}<span>Back to your order</span></a>
+    <span class="advance-band-end">
+      <span class="advance-label">Advance order</span>
+      {{- /* Delete, confirmed in a dialog whose counts are fetched as it opens. */}}
+      <button type="button" class="advance-delete"
+        x-on:click="askDelete" hx-get="/orders/{{.OrderIDValue}}/delete" hx-target="#advance-delete-body" hx-swap="innerHTML">Delete order</button>
+    </span>
+  </div>
+  <dialog x-bind:open="deleting" x-on:click.self="cancelDelete">
+    <article id="advance-delete-body"></article>
+  </dialog>
+  <h1>{{.OrderTitle}}</h1>
+  <p class="advance-closes">{{template "icon" "clock"}}<span data-advance-closes>{{if .Share}}{{.ShareClosesText}}{{end}}</span></p>
+</header>
+{{- /* Shown once the band is out of view; it overlays the page rather than
+   pushing it, so nothing moves when it appears. */}}
+<div class="advance-strip" aria-hidden="true">
+  <a href="/" class="advance-back" tabindex="-1" aria-label="Back to your order">{{template "icon" "back"}}</a>
+  <span class="advance-strip-name"><span class="advance-label">Advance order</span><strong>{{.OrderTitle}}</strong></span>
+  <span class="advance-strip-closes" data-advance-closes>{{if .Share}}{{.ShareClosesText}}{{end}}</span>
+</div>
+{{- end}}
+{{end}}
+
+{{define "content"}}
+{{- with .Data}}
+<div id="app">
+<nav class="dash-sections dash-sections-three" aria-label="Sections">
+  <a href="#order-list">Order <span class="dash-count" data-drink-count{{if not .DrinkCount}} hidden{{end}}>{{.DrinkCount}}</span></a>
+  <a href="#share-panel">Shared <span class="dash-live" aria-hidden="true"{{if not (and .Share (not .Share.Closed))}} hidden{{end}}></span></a>
+  <a href="#roster-picker">Add</a>
+</nav>
+<div class="dash-layout order-page">
+  <div class="dash-left">
+  {{template "_order_main.html" $}}
+  </div>
+
+  {{template "_order_side.html" $}}
+
+  <section id="new-person-slot">
+    {{template "_new_person_slot.html" (sub $ .NewPerson)}}
+  </section>
+</div>
+</div>
+{{- end}}
+{{end}}

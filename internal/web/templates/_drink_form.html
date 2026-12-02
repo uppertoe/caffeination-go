@@ -1,0 +1,29 @@
+<section id="drink-section">
+  <header>
+    <h2>Your usual</h2>
+  </header>
+  {{if .Data.Error}}<p role="alert" class="form-error"><small>{{.Data.Error}}</small></p>{{end}}
+  <form
+    hx-post="/me/drink"
+    hx-target="#drink-section"
+    hx-swap="outerHTML"
+    x-data="drinkForm"
+    data-rules="{{rules_json}}"
+    data-initial="{{json .Data.Initial}}"
+  >
+    {{template "_drink_fields.html" .Data}}
+
+    <div class="grid">
+      <button type="submit">Save drink</button>
+      <button
+        type="button"
+        hx-get="/me/drink"
+        hx-target="#drink-section"
+        hx-swap="outerHTML"
+        class="secondary outline"
+      >
+        Cancel
+      </button>
+    </div>
+  </form>
+</section>

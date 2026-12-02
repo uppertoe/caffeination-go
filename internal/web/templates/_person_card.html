@@ -1,0 +1,20 @@
+{{- /* A person at a glance, for a confirmation: their name and usual drink
+   in the sharing panel's cells. With NewDrink, the drink they would have
+   instead: the old one struck through, an arrow, then the new one. Facts in
+   Extra follow as cells, each a list of an icon and a text.
+   {{template "person_card" (dict "Name" n "Drink" d "NewDrink" "" "Extra" (list))}} */ -}}
+{{define "person_card" -}}
+<ul class="share-cells person-card">
+  <li>{{template "icon" "person"}}<span>{{.Name}}</span></li>
+  {{- if .NewDrink}}
+  <li>{{template "icon" "cup"}}<span>
+    {{- if and .Drink (ne .Drink .NewDrink)}}<s class="person-card-old">{{.Drink}}</s> <span aria-hidden="true">→</span> {{else if not .Drink}}<span aria-hidden="true">→</span> {{end -}}
+    {{.NewDrink}}</span></li>
+  {{- else if .Drink}}
+  <li>{{template "icon" "cup"}}<span>{{.Drink}}</span></li>
+  {{- else}}
+  <li class="is-missing">{{template "icon" "cup"}}<span>No usual drink yet</span></li>
+  {{- end}}
+  {{- range .Extra}}<li>{{template "icon" (index . 0)}}<span>{{index . 1}}</span></li>{{end}}
+</ul>
+{{- end}}

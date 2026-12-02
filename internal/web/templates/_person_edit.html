@@ -1,0 +1,32 @@
+{{- /* Inline editor for a person you created, swapped in over
+   #order-section. Save posts to /people/{id}/drink, which re-renders the
+   order section; Cancel re-renders it unchanged. */ -}}
+<section id="order-section">
+  <article>
+    <header><h2>Editing {{.Data.Person.Name}}&rsquo;s order</h2></header>
+    {{if .Data.Error}}<p role="alert" class="form-error"><small>{{.Data.Error}}</small></p>{{end}}
+    <form
+      hx-post="/people/{{.Data.Person.ID}}/drink{{.Data.OQ}}"
+      hx-target="#order-section"
+      hx-swap="outerHTML"
+      x-data="drinkForm"
+      data-rules="{{rules_json}}"
+      data-initial="{{json .Data.Initial}}"
+    >
+      {{template "_drink_fields.html" .Data}}
+
+      <div class="grid">
+        <button type="submit">Save changes</button>
+        <button
+          type="button"
+          class="secondary outline"
+          hx-get="{{.Data.OB}}"
+          hx-target="#order-section"
+          hx-swap="outerHTML"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  </article>
+</section>
