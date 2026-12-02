@@ -6,7 +6,7 @@
    placed, shown until the buyer sends Ordered or clears it. */}}
 {{- range .Reminders}}
 <article class="reminder">
-  <p>Joins for {{deref .Share.Name}} closed at {{.Share.ClosesSentence}}. The order has {{number_word .Share.DrinkCount}} {{if eq .Share.DrinkCount 1}}drink{{else}}drinks{{end}} and has not been placed yet.</p>
+  <p>Joins for {{text_of .Share.Name}} closed at {{.Share.ClosesSentence}}. The order has {{number_word .Share.DrinkCount}} {{if eq .Share.DrinkCount 1}}drink{{else}}drinks{{end}} and has not been placed yet.</p>
   <a href="/orders/{{.ID}}" role="button">Open the order</a>
 </article>
 {{- end}}
@@ -37,11 +37,11 @@
     <span class="teaser-title">Department statistics</span>
     <svg class="teaser-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" /></svg>
     {{- with .Headline}}
-    <span class="teaser-bar" role="img" aria-label="The department’s usual drinks: {{range $i, $seg := .Segments}}{{if $i}}, {{end}}{{$seg.Label}} {{pct $seg.Share}}%{{end}}">
-      {{range .Segments}}<span class="print-seg c{{.Colour}}" data-left="{{printf "%.2f" .Start}}" data-width="{{printf "%.2f" (times100 .Share)}}" title="{{.Label}}: {{pct .Share}}%"></span>{{end}}
+    <span class="teaser-bar" role="img" aria-label="The department’s usual drinks: {{range $i, $seg := .Segments}}{{if $i}}, {{end}}{{$seg.Label}} {{percent $seg.Share}}%{{end}}">
+      {{range .Segments}}<span class="print-seg c{{.Colour}}" data-left="{{printf "%.2f" .Start}}" data-width="{{printf "%.2f" (times100 .Share)}}" title="{{.Label}}: {{percent .Share}}%"></span>{{end}}
     </span>
     <span class="teaser-labels" aria-hidden="true">
-      {{range .Segments}}{{if ge .Share 0.12}}<span data-left="{{printf "%.2f" .Start}}" data-max-width="{{printf "%.2f" (times100 .Share)}}">{{.Label}} {{pct .Share}}%</span>{{end}}{{end}}
+      {{range .Segments}}{{if ge .Share 0.12}}<span data-left="{{printf "%.2f" .Start}}" data-max-width="{{printf "%.2f" (times100 .Share)}}">{{.Label}} {{percent .Share}}%</span>{{end}}{{end}}
     </span>
     {{- end}}
   </a>
@@ -58,7 +58,7 @@
 <div id="join-dialog"></div>
 
 <section id="new-person-slot">
-  {{template "_new_person_slot.html" (sub $ .NewPerson)}}
+  {{template "_new_person_slot.html" (with_data $ .NewPerson)}}
 </section>
 </div>
 {{end}}

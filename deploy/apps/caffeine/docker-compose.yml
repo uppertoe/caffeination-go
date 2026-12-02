@@ -2,6 +2,12 @@
 # by digest (image: ghcr.io/uppertoe/caffeination-go:main@sha256:...). CI moves the "main"
 # tag with every build, and the server repo's Renovate proposes each new
 # digest. Renovate leaves this copy unpinned.
+#
+# This replaces the Python app's apps/caffeine/ fragment. The service and the
+# volume keep the Python app's names, so the same Docker volume, holding
+# caffeine.db, is mounted here at /data, and .env points the app at it (see
+# docs/MIGRATION.md, Stage 6). Before the first start, the volume's files are
+# handed to this image's user, 65532.
 services:
   caffeine:
     image: ghcr.io/uppertoe/caffeination-go:main
@@ -23,6 +29,8 @@ services:
     # A person waits on this app, so it does not swap (see the scaffold's
     # docs/04-server-repo.md). Raise the limit only after measuring.
     cgroup_parent: vps-noswap.slice
+    # The Python app sat at 25 to 75 MB under a 256m ceiling; the Go app is
+    # expected well under this one. Check `docker stats` in the first week.
     mem_limit: 128m
     pids_limit: 128
     healthcheck:
@@ -30,7 +38,9 @@ services:
       interval: 15s
       timeout: 5s
       retries: 3
-      start_period: 30s
+      # Three minutes, as the Python app had on RCH: a full-stack recreate on
+      # a 2 GB box can starve every app of CPU for minutes.
+      start_period: 180s
     # No ports: Caddy reaches the app on its generated proxy network.
 
 volumes:

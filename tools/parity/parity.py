@@ -51,9 +51,9 @@ from http.cookiejar import CookieJar
 HERE = os.path.dirname(os.path.abspath(__file__))
 GO_REPO = os.path.dirname(os.path.dirname(HERE))
 SECRET = "parity-secret-key-that-is-long-enough-0123456789"
-# The two apps' ports; PARITY_PORTS="8811,8812" moves them, so that two
-# checkouts can run the harness at once.
-PY_PORT, GO_PORT = (int(p) for p in os.environ.get("PARITY_PORTS", "8801,8802").split(","))
+# PARITY_PORTS="8811 8812" (or "8811,8812") moves the two apps, so that two
+# runs can share a machine.
+PY_PORT, GO_PORT = (int(p) for p in os.environ.get("PARITY_PORTS", "8801 8802").replace(",", " ").split())
 # The address both apps believe they are served at. Pages that show it (the
 # join link and its QR code) then match: the Python app reads it from the
 # Host header, the Go app from PUBLIC_URL.
@@ -358,7 +358,8 @@ def run_pages(py_repo: str, db: str, only: list[str]) -> bool:
     try:
         people = checks.people(db)
         for check in checks.PAGES:
-            if only and check["name"] not in only:
+            # A name given matches every check whose name starts with it.
+            if only and not any(check["name"].startswith(o) for o in only):
                 continue
             for who in check.get("as", ["everyone"]):
                 for uid, label in people.get(who, [(None, "a new visitor")]):

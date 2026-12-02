@@ -48,7 +48,7 @@
   {{template "_order_side.html" $}}
 
   <section id="new-person-slot">
-    {{template "_new_person_slot.html" (sub $ .NewPerson)}}
+    {{template "_new_person_slot.html" (with_data $ .NewPerson)}}
   </section>
 </div>
 </div>

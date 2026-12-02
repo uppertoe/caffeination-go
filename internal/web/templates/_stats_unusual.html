@@ -1,0 +1,43 @@
+{{- /* The result half of "How unusual a drink is" (Python's
+   _stats_unusual.html), re-rendered on every change to the drink
+   controls. .Data is a *stats.Unusual. */ -}}
+{{define "stats_unusual"}}{{$u := .Data}}
+<div id="unusual-result" class="unusual-result">
+  <p class="unusual-line">{{$u.Line}}</p>
+  {{$pool := printf "of the department’s %d usual drinks" $u.N}}{{if $u.ExcludesViewer}}{{$pool = printf "of the other %d usual drinks in the department" $u.N}}{{end}}
+  <p class="headline unusual-verdict">
+    {{if eq $u.MoreOrdinary $u.N}}This drink is more unusual than <strong class="num">every one</strong> {{$pool}}.
+    {{else if eq $u.MoreOrdinary 0}}<strong class="num">None</strong> {{$pool}} is more ordinary than this one.
+    {{else}}This drink is more unusual than <strong class="num">{{$u.MoreOrdinary}}</strong> {{$pool}}.{{end}}
+  </p>
+
+  <div class="chart">
+    <div class="chart-marker-label" aria-hidden="true"
+      data-left="{{fx (div $u.MarkerX 6) 2}}"
+      data-edge="{{markerEdge $u.MarkerX}}">This drink</div>
+    <svg class="bean-chart" viewBox="0 -10 600 {{addInt $u.Chart.Height 12}}" role="img" aria-label="Each colleague’s usual drink placed from more ordinary to more unusual, with this drink marked.">
+      {{range $u.Chart.Beans}}
+      <use href="#bean" class="bean{{if .Mine}} bean-mine{{end}}" x="{{fx .X 1}}" y="{{fx .Y 1}}" width="18" height="12" data-tip="{{.Tip}}" />
+      {{end}}
+      <line class="marker" x1="{{fx $u.MarkerX 1}}" x2="{{fx $u.MarkerX 1}}" y1="-10" y2="{{addInt $u.Chart.Height 1}}" />
+      <line class="baseline" x1="0" x2="600" y1="{{addInt $u.Chart.Height 1}}" y2="{{addInt $u.Chart.Height 1}}" />
+    </svg>
+    <div class="chart-ends" aria-hidden="true"><span>More ordinary</span><span>More unusual</span></div>
+  </div>
+
+  <table class="working-table">
+    <caption>This drink scores {{fx $u.Bits 1}} bits, which is as surprising as a 1-in-{{$u.OneIn}} chance. The table shows what each option adds:</caption>
+    <thead><tr><th scope="col">This drink</th><th scope="col">Usual drinks with it</th><th scope="col" class="num">Bits</th></tr></thead>
+    <tbody>
+      {{range $u.Working}}{{if .Set}}
+      <tr class="{{if .Rarest}}is-rarest{{end}}">
+        <th scope="row"><span class="opt-label">{{.Label}}</span>{{.Value}}</th>
+        <td>{{.Count}} of {{.Total}} {{.Basis}}</td>
+        <td class="num"><span class="bits-bar" data-w="{{bitsWidth .Bits $u.Bits}}"></span>{{fx .Bits 1}}</td>
+      </tr>
+      {{end}}{{end}}
+    </tbody>
+    <tfoot><tr><th scope="row" colspan="2">Total</th><td class="num">{{fx $u.Bits 1}}</td></tr></tfoot>
+  </table>
+</div>
+{{end}}

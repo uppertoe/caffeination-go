@@ -20,6 +20,7 @@ BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080").rstrip("/
 PAGES = [
     ("/", None),
     ("/privacy", None),
+    ("/stats", "staff@example.org|user"),
     ("/notes", "staff@example.org|user"),
     ("/admin", "staff@example.org|user,admin"),
 ]

@@ -12,9 +12,9 @@ import (
 
 // The template functions of the home page and the order section.
 func init() {
-	// sub is the view with other data, for including a partial whose data
-	// is part of this page's: {{template "_x.html" (sub . .Data.Part)}}.
-	templateFuncs["sub"] = func(v view, data any) view { v.Data = data; return v }
+	// with_data is the view with other data, for including a partial whose data
+	// is part of this page's: {{template "_x.html" (with_data . .Data.Part)}}.
+	templateFuncs["with_data"] = func(v view, data any) view { v.Data = data; return v }
 	// flag is the view with one of the order section's flags set, as a
 	// Jinja {% with oob = true %} does.
 	templateFuncs["flag"] = func(v view, name string) (view, error) {
@@ -42,7 +42,7 @@ func init() {
 		return string(b), err
 	}
 	templateFuncs["rules_json"] = menu.RulesJSON
-	templateFuncs["deref"] = func(p *string) string {
+	templateFuncs["text_of"] = func(p *string) string {
 		if p == nil {
 			return ""
 		}
@@ -51,10 +51,10 @@ func init() {
 	templateFuncs["number_word"] = sharing.NumberWord
 	// spaced is a code with a space between its letters, for screen readers.
 	templateFuncs["spaced"] = func(s string) string { return strings.Join(strings.Split(s, ""), " ") }
-	templateFuncs["add"] = func(a, b int) int { return a + b }
-	// pct is a share as a whole percentage, rounded as Jinja's round does
+	templateFuncs["plus"] = func(a, b int) int { return a + b }
+	// percent is a share as a whole percentage, rounded as Jinja's round does
 	// (half to even).
-	templateFuncs["pct"] = func(share float64) int { return int(math.RoundToEven(share * 100)) }
+	templateFuncs["percent"] = func(share float64) int { return int(math.RoundToEven(share * 100)) }
 	templateFuncs["times100"] = func(f float64) float64 { return f * 100 }
 	templateFuncs["join"] = strings.Join
 }

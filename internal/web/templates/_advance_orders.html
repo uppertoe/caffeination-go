@@ -9,11 +9,11 @@
     {{- range .Advance}}
     <li>
       <a href="/orders/{{.ID}}" class="advance-link">
-        <span class="advance-name">{{deref .Share.Name}}</span>
+        <span class="advance-name">{{text_of .Share.Name}}</span>
         <svg class="teaser-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" /></svg>
         <ul class="share-cells">
           {{- if .Share.Placed}}
-          <li>{{template "icon" "send"}}<span>{{deref .Share.StatusLabel}}</span></li>
+          <li>{{template "icon" "send"}}<span>{{text_of .Share.StatusLabel}}</span></li>
           {{- else if .Share.Closed}}
           <li class="is-alert">{{template "icon" "lock"}}<span>Closed at {{.Share.ClosesLabel}}</span></li>
           {{- else}}

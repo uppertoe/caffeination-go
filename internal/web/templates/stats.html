@@ -1,0 +1,35 @@
+{{define "title"}}Department statistics, {{.Site.AppName}}{{end}}
+
+{{define "content"}}
+{{- /* Sections are hidden for their entrance animation only once
+   static/js/stats.js has run, so the page reads in full without
+   JavaScript. */}}
+{{template "stats_bean_defs"}}
+<div class="stats-page">
+  <header class="stats-head">
+    <h1>Department statistics</h1>
+    {{- /* The one filter: it scopes every panel drawn from saved drinks.
+       Rounds are anonymous, so they are the same whichever is chosen. */}}
+    <form
+      class="stats-filter"
+      hx-get="/stats"
+      hx-target="#stats"
+      hx-swap="outerHTML"
+      hx-trigger="change"
+      hx-push-url="true"
+    >
+      <fieldset>
+        <legend>Colleagues included:</legend>
+        <div class="pill-row">
+          <label><input type="radio" name="who" value="active" {{if eq .Data.Who "active"}}checked{{end}}> Active in the last 90 days</label>
+          <label><input type="radio" name="who" value="all" {{if eq .Data.Who "all"}}checked{{end}}> Everyone on the roster</label>
+        </div>
+      </fieldset>
+      <p class="filter-note">Active colleagues have used the app, or been added to an order, in the last 90 days. The choice of colleagues applies to every section that uses usual drinks.</p>
+    </form>
+  </header>
+
+  {{template "stats_body" .}}
+</div>
+<div class="chart-tip" role="tooltip" hidden></div>
+{{end}}

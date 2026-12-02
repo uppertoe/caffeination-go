@@ -56,7 +56,7 @@
      it only puts the panel away, as Close does; otherwise it asks first. */}}
   {{- $stoppable := and (ne $s.Kind "advance") (not $s.Placed)}}
   <header class="share-head" x-data="shareStop" x-on:keydown.escape.window="cancel">
-    <h2>{{if and $s.Name (not .OrderID)}}{{deref $s.Name}}{{else}}Shared order{{end}}</h2>
+    <h2>{{if and $s.Name (not .OrderID)}}{{text_of $s.Name}}{{else}}Shared order{{end}}</h2>
     {{- if and $stoppable $done}}
     <button type="button" class="share-x" aria-label="Close" title="Close" hx-get="{{.OB}}" hx-target="#order-section" hx-swap="outerHTML show:window:top">{{template "icon" "close"}}</button>
     {{- else if $stoppable}}
@@ -84,15 +84,15 @@
   {{- if $s.Placed}}
   {{- /* Ordered or on the way: joins are over, so only the update remains. */}}
   <ul class="share-cells">
-    <li>{{template "icon" "send"}}<span>{{deref $s.StatusLabel}}</span></li>
+    <li>{{template "icon" "send"}}<span>{{text_of $s.StatusLabel}}</span></li>
     <li>{{template "icon" "cup"}}<span>{{$s.DrinkCount}} {{if eq $s.DrinkCount 1}}drink{{else}}drinks{{end}}</span></li>
     <li>{{template "icon" "code"}}<span>{{$s.ByCode}} by code</span></li>
-    <li{{if not $s.Location}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if $s.Location}}Deliver to {{deref $s.Location}}{{else}}Each colleague chooses where to deliver{{end}}</span></li>
+    <li{{if not $s.Location}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if $s.Location}}Deliver to {{text_of $s.Location}}{{else}}Each colleague chooses where to deliver{{end}}</span></li>
   </ul>
   {{- if $s.StatusMessage}}
   <div class="share-message">
     <span class="share-message-label">Your message:</span>
-    <p>{{deref $s.StatusMessage}}</p>
+    <p>{{text_of $s.StatusMessage}}</p>
   </div>
   {{- end}}
   {{template "share_stages" (dict "Closed" $s.Closed "Ready" false)}}
@@ -109,7 +109,7 @@
        elsewhere, the invitation copied, a sentence and then the link. */}}
     <div class="share-link-row">
     <button type="button" class="secondary outline share-link"
-      x-data="shareLink" data-url="{{.JoinURL}}" data-title="{{deref $s.Name}}" data-text="{{$s.Invite}}:"
+      x-data="shareLink" data-url="{{.JoinURL}}" data-title="{{text_of $s.Name}}" data-text="{{$s.Invite}}:"
       x-on:click="share">
       {{template "icon" "message"}}
       <span x-show="sheet" x-cloak>Share link</span>
@@ -179,13 +179,13 @@
     <li>{{if $s.Closed}}{{template "icon" "lock"}}{{else}}{{template "icon" "clock"}}{{end}}<span>{{if $s.Closed}}Closed at{{else}}Joins close at{{end}} {{$s.ClosesLabel}}</span></li>
     <li{{if $s.Full}} class="is-alert"{{end}}>{{template "icon" "cup"}}<span>{{$s.DrinkCount}} of {{$s.MaxDrinks}} {{if eq $s.MaxDrinks 1}}drink{{else}}drinks{{end}}</span></li>
     <li>{{template "icon" "code"}}<span>{{$s.ByCode}} by code</span></li>
-    <li{{if not $s.Location}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if $s.Location}}Deliver to {{deref $s.Location}}{{else}}Each colleague chooses where to deliver{{end}}</span></li>
+    <li{{if not $s.Location}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if $s.Location}}Deliver to {{text_of $s.Location}}{{else}}Each colleague chooses where to deliver{{end}}</span></li>
   </ul>
     <div class="share-stepper" role="group" aria-label="Drinks allowed">
       <span class="share-stepper-label">Drinks allowed:</span>
-      <button type="button" class="secondary outline icon-circle" aria-label="Allow one fewer drink" hx-post="{{.OB}}/cap" hx-vals='{"max_drinks": {{add $s.MaxDrinks -1}}}'{{if or (le $s.MaxDrinks 1) $done}} disabled{{end}}>{{template "icon" "minus"}}</button>
+      <button type="button" class="secondary outline icon-circle" aria-label="Allow one fewer drink" hx-post="{{.OB}}/cap" hx-vals='{"max_drinks": {{plus $s.MaxDrinks -1}}}'{{if or (le $s.MaxDrinks 1) $done}} disabled{{end}}>{{template "icon" "minus"}}</button>
       <span class="share-stepper-value">{{$s.MaxDrinks}} {{if eq $s.MaxDrinks 1}}drink{{else}}drinks{{end}}</span>
-      <button type="button" class="secondary outline icon-circle" aria-label="Allow one more drink" hx-post="{{.OB}}/cap" hx-vals='{"max_drinks": {{add $s.MaxDrinks 1}}}'{{if or (ge $s.MaxDrinks 40) $done}} disabled{{end}}>{{template "icon" "plus"}}</button>
+      <button type="button" class="secondary outline icon-circle" aria-label="Allow one more drink" hx-post="{{.OB}}/cap" hx-vals='{"max_drinks": {{plus $s.MaxDrinks 1}}}'{{if or (ge $s.MaxDrinks 40) $done}} disabled{{end}}>{{template "icon" "plus"}}</button>
     </div>
   {{- if and .Live (not $done)}}
   {{- /* The poll. It lives in this panel, so each swap brings a fresh

@@ -1,9 +1,9 @@
 {{define "content"}}
 <div id="app">
   {{- if .Data.Dashboard}}
-    {{template "_dashboard.html" (sub . .Data.Dashboard)}}
+    {{template "_dashboard.html" (with_data . .Data.Dashboard)}}
   {{- else}}
-    {{template "_onboard.html" (sub . .Data.Onboard)}}
+    {{template "_onboard.html" (with_data . .Data.Onboard)}}
   {{- end}}
 </div>
 {{end}}

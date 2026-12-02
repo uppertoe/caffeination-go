@@ -112,6 +112,9 @@ work on one area does not touch another's files.
 
 - 2026-12-02: repository created from vps-app-template; kit v0.9.0; this plan
   written.
+- 2026-12-02: Stage 4 (statistics) ported on branch `stage-4-stats`: every
+  stats page check reports the same on the fixture and on sparse copies of it.
+  The random draws are Python's own (a port of its Mersenne Twister).
 - 2026-12-02: Stages 1 and 2 (home, people, orders, and the buyer's side of
   sharing) ported on branch `stage-1-2-orders`. Page and write parity pass
   apart from the buyer's poll, whose `hx-trigger` conditions htmx cannot
