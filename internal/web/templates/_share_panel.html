@@ -57,30 +57,12 @@
      sharing button at the foot of the panel. Once the order is ready the ×
      only puts the panel away, as Close does; otherwise both ask first. */}}
   {{- $stoppable := and (ne $s.Kind "advance") (not $s.Placed)}}
-  <header class="share-head" x-on:keydown.escape.window="cancelStop">
+  <header class="panel-head">
     <h2>{{if and $s.Name (not .OrderID)}}{{text_of $s.Name}}{{else}}Shared order{{end}}</h2>
     {{- if and $stoppable $done}}
     <button type="button" class="share-x" aria-label="Close" title="Close" hx-get="{{.OB}}" hx-target="#order-section" hx-swap="outerHTML show:window:top">{{template "icon" "close"}}</button>
     {{- else if $stoppable}}
     <button type="button" class="share-x" aria-label="Stop sharing" title="Stop sharing" x-on:click="askStop">{{template "icon" "close"}}</button>
-    <dialog x-bind:open="stopping" x-on:click.self="cancelStop">
-      <article>
-        <header><strong>Stop sharing</strong></header>
-        <ul class="share-cells advance-delete-facts">
-          <li>{{template "icon" "cup"}}<span>{{$s.DrinkCount}} {{if eq $s.DrinkCount 1}}drink{{else}}drinks{{end}}</span></li>
-          {{if $s.ByCode}}<li>{{template "icon" "code"}}<span>{{$s.ByCode}} by code</span></li>{{end}}
-        </ul>
-        <ul class="stop-effects">
-          <li>The code and link will stop working.</li>
-          {{if $s.ByCode}}<li>{{if eq $s.ByCode 1}}The drink{{else}}The {{number_word $s.ByCode}} drinks{{end}} added by code will be removed from your order, and those colleagues will see that their drink was removed.</li>{{end}}
-          <li>Your own order stays as it is.</li>
-        </ul>
-        <footer>
-          <button type="button" class="secondary outline" x-on:click="cancelStop">Keep sharing</button>
-          <button type="button" class="danger-solid" hx-post="/order/share/stop" hx-target="#order-section" hx-swap="outerHTML">Stop sharing</button>
-        </footer>
-      </article>
-    </dialog>
     {{- end}}
   </header>
   {{- if $s.Placed}}
@@ -92,8 +74,8 @@
     <li{{if not $s.Location}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if $s.Location}}Pick up from {{text_of $s.Location}}{{else}}Each colleague specifies a delivery location{{end}}</span></li>
   </ul>
   {{- if $s.StatusMessage}}
-  <div class="share-message">
-    <span class="share-message-label">Your message:</span>
+  <div class="buyer-message">
+    <span class="buyer-message-label">Your message:</span>
     <p>{{text_of $s.StatusMessage}}</p>
   </div>
   {{- end}}
@@ -240,6 +222,30 @@
   </div>
   {{- if and $stoppable (not $done)}}
   <button type="button" class="secondary outline share-stop" x-on:click="askStop">{{template "icon" "close"}}<span>Stop sharing</span></button>
+  {{- end}}
+  {{- if and $stoppable (not $done)}}
+  {{- /* The confirmation for the × and Stop sharing. It sits outside the
+     header: ad blockers' social-widget lists hide elements whose class
+     looks like a share header, and a dialog inside a hidden header never
+     shows. */}}
+  <dialog class="stop-dialog" x-bind:open="stopping" x-on:click.self="cancelStop" x-on:keydown.escape.window="cancelStop">
+    <article>
+      <header><strong>Stop sharing</strong></header>
+      <ul class="share-cells advance-delete-facts">
+        <li>{{template "icon" "cup"}}<span>{{$s.DrinkCount}} {{if eq $s.DrinkCount 1}}drink{{else}}drinks{{end}}</span></li>
+        {{if $s.ByCode}}<li>{{template "icon" "code"}}<span>{{$s.ByCode}} by code</span></li>{{end}}
+      </ul>
+      <ul class="stop-effects">
+        <li>The code and link will stop working.</li>
+        {{if $s.ByCode}}<li>{{if eq $s.ByCode 1}}The drink{{else}}The {{number_word $s.ByCode}} drinks{{end}} added by code will be removed from your order, and those colleagues will see that their drink was removed.</li>{{end}}
+        <li>Your own order stays as it is.</li>
+      </ul>
+      <footer>
+        <button type="button" class="secondary outline" x-on:click="cancelStop">Keep sharing</button>
+        <button type="button" class="danger-solid" hx-post="/order/share/stop" hx-target="#order-section" hx-swap="outerHTML">Stop sharing</button>
+      </footer>
+    </article>
+  </dialog>
   {{- end}}
   {{- end}}
 </article>

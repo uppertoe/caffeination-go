@@ -803,7 +803,7 @@ article form legend {
 }
 
 /* Menu board: label, share bar with its 95% interval, share. */
-.share-list { list-style: none; margin: 0; padding: 0; }
+.prop-list { list-style: none; margin: 0; padding: 0; }
 .share-row {
   display: grid;
   grid-template-columns: minmax(6.5rem, 9rem) 1fr 2.8rem;
@@ -815,21 +815,21 @@ article form legend {
   list-style: none;
 }
 .share-row.is-hot { background: var(--row-tint); }
-.share-label { color: var(--ink-strong); }
+.prop-label { color: var(--ink-strong); }
 .share-track {
   position: relative;
   height: 0.85rem;
   border-radius: 4px;
   background: var(--row-tint);
 }
-.share-bar {
+.prop-bar {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 4px;
   background: var(--accent);
 }
 .share-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-strong); }
-.share-row.is-zero .share-label,
+.share-row.is-zero .prop-label,
 .share-row.is-zero .share-value { color: var(--ink-muted); opacity: 0.8; }
 
 .table-view { margin: 0.7rem 0 0; }
@@ -1352,7 +1352,7 @@ article form legend {
 .story .round-dot { fill: var(--sc); }
 .story .km-curve, .story .lorenz-curve, .story .post-curve { stroke: var(--sc); }
 .story .km-band { fill: var(--sc); }
-.story .share-bar { background: var(--sc); }
+.story .prop-bar { background: var(--sc); }
 .story .bits-bar { background: var(--sc); }
 .story .working-table tr.is-rarest th, .story .working-table tr.is-rarest td { background: color-mix(in srgb, var(--sc) 14%, transparent); }
 .key-section { border-top-color: var(--sc); }
@@ -2065,15 +2065,15 @@ html.save-failed .failed-note { color: var(--ink-strong); }
 .share-update input[type="text"] { margin-bottom: 0.4rem; }
 .share-help { margin: 0 0 0.6rem; color: var(--ink-muted); font-size: 0.88rem; }
 .share-update > button[type="submit"] { width: 100%; margin: 0.2rem 0 0; }
-.share-message {
+.buyer-message {
   margin: 0 0 1rem;
   padding: 0.6rem 0.75rem;
   border-left: 3px solid var(--accent);
   border-radius: 0 0.6rem 0.6rem 0;
   background: var(--row-tint);
 }
-.share-message-label { display: block; color: var(--ink-muted); font-size: 0.82rem; }
-.share-message p { margin: 0.1rem 0 0; }
+.buyer-message-label { display: block; color: var(--ink-muted); font-size: 0.82rem; }
+.buyer-message p { margin: 0.1rem 0 0; }
 .share-panel.is-complete .share-note { margin-bottom: 0.8rem; }
 
 /* ---- Advance orders (_advance_orders.html, order_page.html) -------------- *
@@ -2476,7 +2476,7 @@ html.band-gone .advance-strip { transform: none; visibility: visible; }
 
 /* The × on the everyday order's sharing panel, and its dialog's list of
    what stopping does. */
-.share-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .share-x {
   display: inline-flex;
   align-items: center;
@@ -2493,7 +2493,7 @@ html.band-gone .advance-strip { transform: none; visibility: visible; }
 }
 .share-x:hover { border-color: var(--ink-strong); color: var(--ink-strong); }
 .share-x .share-icon { width: 0.95rem; height: 0.95rem; stroke: currentColor; }
-.share-head dialog { font-weight: normal; }
+.stop-dialog { font-weight: normal; }
 .stop-effects { margin: 0 0 0.6rem; padding-left: 1.2rem; }
 .stop-effects li { margin-bottom: 0.3rem; list-style: disc; }
 

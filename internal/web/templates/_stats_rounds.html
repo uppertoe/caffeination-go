@@ -184,13 +184,13 @@
       </svg>
       <p class="chart-note">The curve plots the share of the rounds’ drinks against the share of colleagues, ordered from those who come least often to those who come most. The diagonal is a department where everyone comes equally often.</p>
     </div>
-    <ul class="share-list mix-list">
+    <ul class="prop-list mix-list">
       {{range $t.Mix}}
       <li class="mix-row">
-        <span class="share-label">{{.Group}}</span>
+        <span class="prop-label">{{.Group}}</span>
         <span class="mix-bars">
-          <span class="share-track"><span class="share-bar mix-census grow-x" data-width="{{fx (mul .Census 100) 1}}"></span></span>
-          <span class="share-track"><span class="share-bar grow-x" data-width="{{fx (mul .Rounds 100) 1}}"></span></span>
+          <span class="share-track"><span class="prop-bar mix-census grow-x" data-width="{{fx (mul .Census 100) 1}}"></span></span>
+          <span class="share-track"><span class="prop-bar grow-x" data-width="{{fx (mul .Rounds 100) 1}}"></span></span>
         </span>
         <span class="mix-values">{{pct .Census}}<br>{{pct .Rounds}}</span>
       </li>
