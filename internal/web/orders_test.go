@@ -1395,3 +1395,16 @@ func TestLockingKeepsTheNameOfADrinkTheJoinerNamed(t *testing.T) {
 	wantIn(t, till, "1x Lemon, lime and bitters")
 	wantNotIn(t, till, "Kombucha")
 }
+
+// A locked order can still stop being shared.
+func TestALockedOrderCanStopSharing(t *testing.T) {
+	a := newApp(t)
+	me := a.client()
+	me.onboard("Me", "base_id", "latte")
+	me.share()
+	wantIn(t, T(me.post("/order/joins/close", nil)), "Unlock the order", `class="secondary outline share-stop"`)
+	wantIn(t, T(me.post("/order/share/stop", nil)), `class="share-start"`)
+	if o := a.everyday("Me"); o.Code != nil {
+		t.Fatal("the order is still shared")
+	}
+}
