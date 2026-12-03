@@ -168,3 +168,11 @@ work on one area does not touch another's files.
   2027-01-03 if the Go app has run cleanly. `SECRET_KEY` stays in each
   server's secrets only for a rollback; `LEGACY_SECRET_KEY` can go after
   2027-12-03, when the old cookies have expired.
+- 2026-12-03: The first change after the cut-over, and the first departure
+  from the Python app by design. "Share this order" now shares at once (30
+  minutes, eight drinks, no name, no place) with no dialog; `GET
+  /order/share` is gone, and only "Plan an advance order" opens the form.
+  The panel gains one place for every drink (`POST /order/location`, and
+  under `/orders/{id}`), which overrides the place on drinks already added;
+  an empty place clears it, leaving those drinks where they were. Parity
+  runs now differ from the Python app on every shared panel, as expected.

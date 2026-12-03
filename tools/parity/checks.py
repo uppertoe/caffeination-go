@@ -285,7 +285,6 @@ PAGES += [
     {"name": "advance-delete", "path": "/orders/{order_id}/delete", "as": ["advance", "roster"], "headers": HX},
     {"name": "advance-bad-id", "path": "/orders/abc/delete", "as": ["advance"]},
     {"name": "plan-form", "path": "/orders/new", "as": ["roster"], "headers": HX},
-    {"name": "share-form", "path": "/order/share", "as": ["roster"], "headers": HX},
     {"name": "share-panel", "path": "/order/share/panel", "as": ["sharer", "buyer", "roster", "advance"],
      "headers": HX},
     {"name": "share-panel-advance", "path": "/orders/{order_id}/share/panel", "as": ["advance"], "headers": HX},
@@ -354,7 +353,6 @@ SCENARIOS += [
         ("GET", "/orders/{order_id}"),
     ]},
     {"name": "share", "as": "plain_buyer", "steps": [
-        ("GET", "/order/share", None, HX),
         ("POST", "/order/share", {"when": "chosen", "closes_at": "{past}", "name": "x"}, HX),
         ("POST", "/order/share", {"when": "soon", "name": " Friday   meeting ", "location": "",
                                   "max_drinks": "1_0"}, HX),

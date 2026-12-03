@@ -1,0 +1,5 @@
+{{- /* The answer to setting one place for every drink: the sharing panel,
+   and the order list out of band, because the drinks are no longer grouped
+   by place. */ -}}
+{{template "_share_panel.html" .}}
+{{template "_order_list.html" (flag . "OOB")}}

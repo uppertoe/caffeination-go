@@ -142,6 +142,12 @@ func ItemsWithTarget(ctx context.Context, q DBTX, targetID string) (bool, error)
 	return err == nil, err
 }
 
+// SetLinesLocation delivers every line of the order to one place.
+func SetLinesLocation(ctx context.Context, q DBTX, orderID int64, location string) error {
+	_, err := q.ExecContext(ctx, `UPDATE orderitem SET location = ? WHERE order_id = ?`, location, orderID)
+	return err
+}
+
 // DeleteLines deletes the lines of the orders and the one-off guests in
 // them, with their drinks (orders.py delete_lines). The guests are found
 // through the lines, so they are listed before the lines go.

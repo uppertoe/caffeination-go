@@ -1,5 +1,7 @@
-{{- /* The sharing form's fields, shared by "Share this order" and "Plan an
-   advance order". Called with the form itself. An advance order always has
+{{- /* The sharing form's fields, for "Plan an advance order". "Share this
+   order" shares at once with no form; the everyday branches remain only for
+   a refused POST /order/share that sent its own fields. Called with the
+   form itself. An advance order always has
    a chosen closing time and a name. The closing time is disabled while it
    is hidden, so that a stale value cannot block "In 30 minutes". */ -}}
     {{if .Error}}<p class="share-error" role="alert">{{.Error}}</p>{{end}}

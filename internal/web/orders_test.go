@@ -583,7 +583,7 @@ func TestAnAdvanceOrderNoOneJoinedCanStillBePlacedOrCleared(t *testing.T) {
 	wantNotIn(t, page, "Clear the order")
 }
 
-func TestSharingAndPlanningOpenInADialogFromOneRow(t *testing.T) {
+func TestPlanningOpensInADialogAndSharingDoesNot(t *testing.T) {
 	a := newApp(t)
 	sarah := a.client()
 	sarah.onboard("Sarah", "base_id", "flat_white")
@@ -591,20 +591,19 @@ func TestSharingAndPlanningOpenInADialogFromOneRow(t *testing.T) {
 	panel := between(t, home, `id="share-panel"`, "</div>\n</div>")
 	wantIn(t, panel, "Share this order", "Plan an advance order")
 	wantIn(t, home, `id="share-dialog"`)
-	for _, d := range [][2]string{{"/order/share", "Share this order"}, {"/orders/new", "Plan an advance order"}} {
-		f := T(sarah.get(d[0]))
-		if !strings.HasPrefix(strings.TrimLeft(f, " \t\r\n"), "<dialog") {
-			t.Errorf("%s does not start with a dialog: %.200s", d[0], f)
-		}
-		wantIn(t, f, "<h2>"+d[1]+"</h2>")
+	f := T(sarah.get("/orders/new"))
+	if !strings.HasPrefix(strings.TrimLeft(f, " \t\r\n"), "<dialog") {
+		t.Errorf("/orders/new does not start with a dialog: %.200s", f)
 	}
+	wantIn(t, f, "<h2>Plan an advance order</h2>")
+	wantStatus(t, sarah.get("/order/share"), 405)
 	// A refused form comes back into the dialog with its error.
 	w := sarah.post("/orders", form("closes_at", a.tomorrow4pm(), "name", " "))
 	wantStatus(t, w, 422)
 	wantIn(t, T(w), "<dialog", "Please enter a name for the order.")
 	// Sharing empties the dialog and swaps the panel and the planning button
 	// in out of band.
-	shared := T(sarah.post("/order/share", form("when", "soon")))
+	shared := T(sarah.post("/order/share", nil))
 	wantNotIn(t, shared, "new-person-dialog share-dialog")
 	wantIn(t, shared, `id="share-panel"`, `class="share-code-text"`, `id="advance-orders" hx-swap-oob="true"`,
 		"Plan an advance order")
@@ -689,7 +688,7 @@ func TestDefaultClosingTimes(t *testing.T) {
 	for _, d := range []struct {
 		path  string
 		ahead time.Duration
-	}{{"/orders/new", 24 * time.Hour}, {"/order/share", time.Hour}} {
+	}{{"/orders/new", 24 * time.Hour}} {
 		now := a.clock.now()
 		m := value.FindStringSubmatch(T(c.get(d.path)))
 		if m == nil {
@@ -710,17 +709,69 @@ func TestDefaultClosingTimes(t *testing.T) {
 
 // ---- test_sharing.py (the buyer's screens) ----------------------------------
 
-func TestTheOrderOffersSharingAndTheFormDefaultsToThirtyMinutes(t *testing.T) {
-	me := newApp(t).client()
+// Share this order shares at once, with no form: thirty minutes, eight
+// drinks, no name and no place.
+func TestShareThisOrderSharesAtOnceWithTheDefaults(t *testing.T) {
+	a := newApp(t)
+	me := a.client()
 	me.onboard("Me", "base_id", "latte")
-	wantIn(t, T(me.get("/")), `hx-get="/order/share"`)
-	f := me.get("/order/share").Body.String()
-	// Python bound the radio with x-model="when"; the Go template's Alpine
-	// component reads the checked radio instead, so only the checked default
-	// is asserted.
-	wantIn(t, f, "Joins close:", `name="max_drinks"`, `value="8"`)
-	if !regexp.MustCompile(`value="soon"[^>]* checked`).MatchString(f) {
-		t.Errorf("In 30 minutes is not the default: %.3000s", f)
+	wantIn(t, T(me.get("/")), `hx-post="/order/share"`)
+	before := a.clock.now()
+	body := T(me.post("/order/share", nil))
+	wantIn(t, body, "Colleagues can add a drink with this code:", "<svg", "1 of 8 drinks",
+		"Each colleague chooses where to deliver", "Set one place for every drink")
+	o := a.everyday("Me")
+	if o.Code == nil || o.Name != nil || o.Location != nil || o.MaxDrinks != 8 {
+		t.Fatalf("code %v, name %v, place %v, cap %d", o.Code, o.Name, o.Location, o.MaxDrinks)
+	}
+	if d := o.JoinsCloseAt.Sub(before); d <= 29*time.Minute || d > 31*time.Minute {
+		t.Fatalf("joins close in %v", d)
+	}
+}
+
+// A place set once colleagues have joined is the place for every drink,
+// including theirs; clearing it leaves the drinks where they were and lets
+// colleagues who join later choose.
+func TestSettingOnePlaceOverridesEveryDrink(t *testing.T) {
+	a := newApp(t)
+	sarah, tom, priya := a.client(), a.client(), a.client()
+	sarah.onboard("Sarah", "base_id", "flat_white")
+	code := sarah.share()
+	tom.post("/j/"+code+"/guest", form("display_name", "Tom", "base_id", "latte", "location", "Theatre 3"))
+	body := T(sarah.post("/order/location", form("location", "  Seminar   room 2 ")))
+	wantIn(t, body, "Deliver to Seminar room 2", "Change the place", `value="Seminar room 2"`,
+		`id="order-list" hx-swap-oob="true"`)
+	wantNotIn(t, body, "Theatre 3")
+	if o := a.everyday("Sarah"); o.Location == nil || *o.Location != "Seminar room 2" {
+		t.Fatalf("order place %v", o.Location)
+	}
+	for _, i := range a.items() {
+		if i.Location == nil || *i.Location != "Seminar room 2" {
+			t.Fatalf("a line is going to %v", i.Location)
+		}
+	}
+	wantNotIn(t, T(priya.get("/j/"+code)), `name="location"`)
+
+	cleared := T(sarah.post("/order/location", form("location", " ")))
+	wantIn(t, cleared, "Each colleague chooses where to deliver", "Set one place for every drink")
+	if o := a.everyday("Sarah"); o.Location != nil {
+		t.Fatalf("order place %v", o.Location)
+	}
+	for _, i := range a.items() {
+		if i.Location == nil || *i.Location != "Seminar room 2" {
+			t.Fatalf("clearing moved a line to %v", i.Location)
+		}
+	}
+	wantIn(t, T(priya.get("/j/"+code)), `name="location"`)
+}
+
+func TestAPlaceCannotBeSetOnAnOrderNotShared(t *testing.T) {
+	a := newApp(t)
+	me := a.client()
+	me.onboard("Me", "base_id", "latte")
+	wantStatus(t, me.post("/order/location", form("location", "Tearoom")), 200)
+	if o := a.everyday("Me"); o != nil && o.Location != nil {
+		t.Fatal("an order not shared took a place")
 	}
 }
 
@@ -799,7 +850,6 @@ func TestAClosingTimeInThePastOrTooFarAheadIsRefused(t *testing.T) {
 func TestCancelReturnsToTheShareButton(t *testing.T) {
 	me := newApp(t).client()
 	me.onboard("Me", "base_id", "latte")
-	me.get("/order/share")
 	wantIn(t, T(me.get("/order/share/panel")), `class="share-start"`)
 }
 

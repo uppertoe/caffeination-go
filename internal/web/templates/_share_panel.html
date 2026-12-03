@@ -2,7 +2,8 @@
    back out of band (OOB) with every add or remove, because its drink count
    changes with them. Its own controls swap just this element.
 
-   States: not shared (buttons that open the sharing form in a dialog),
+   States: not shared (Share this order, which shares at once, and Plan an
+   advance order, which opens its form in a dialog),
    shared (Share), which shows accepting, full or closed, placed (Ordered or
    On the way), and complete (Completed). */ -}}
 {{define "share_ready_form" -}}
@@ -159,7 +160,25 @@
     {{- if and (eq $s.Kind "advance") (not $done)}}
     <button type="button" class="link-button" x-on:click="startChange" x-show="notChanging">Change closing time</button>
     {{- end}}
+    {{- if not $done}}
+    <button type="button" class="link-button" x-on:click="startPlace" x-show="notChanging">{{if $s.Location}}Change the place{{else}}Set one place for every drink{{end}}</button>
+    {{- end}}
   </div>
+  {{- if not $done}}
+  {{- /* One place for every drink. Saving a place overrides the place on
+     drinks already added; an empty field clears it. */}}
+  <form class="share-place" hx-post="{{.OB}}/location" x-show="placing" x-cloak>
+    <label>
+      Deliver every drink to:
+      <input type="text" name="location" maxlength="60" autocomplete="off" value="{{text_of $s.Location}}" aria-describedby="share-place-help">
+      <small id="share-place-help">Every drink in this order, including drinks already added, will be delivered to this place. If you leave the field empty, colleagues who join from now on can choose their own place.</small>
+    </label>
+    <div class="share-actions">
+      <button type="submit">Save place</button>
+      <button type="button" class="secondary outline" x-on:click="stopPlace">Cancel</button>
+    </div>
+  </form>
+  {{- end}}
   {{- if eq $s.Kind "advance"}}
   {{- /* Moving an advance order's closing time. A time already past closes
      joins at once. */}}
@@ -223,7 +242,7 @@
 <div id="share-panel" class="share-start"{{if .OOB}} hx-swap-oob="true"{{end}}>
   <div class="share-actions">
     <div class="share-option">
-      <button type="button" class="secondary outline" hx-get="/order/share" hx-target="#share-dialog" hx-swap="innerHTML" aria-describedby="share-option-now">Share this order</button>
+      <button type="button" class="secondary outline" hx-post="/order/share" hx-target="#share-dialog" hx-swap="innerHTML" aria-describedby="share-option-now">Share this order</button>
       <small id="share-option-now">Colleagues add their drinks to your order now.</small>
     </div>
     {{- if and (not .OrderID) (not .Advance)}}

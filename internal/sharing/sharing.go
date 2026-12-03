@@ -249,6 +249,21 @@ func SetMaxDrinks(ctx context.Context, q store.DBTX, o *store.Order, raw string)
 	return store.UpdateOrder(ctx, q, o)
 }
 
+// SetLocation sets one place for every drink, including drinks already
+// added, so colleagues are no longer asked. An empty place clears it:
+// drinks keep the place they had, and colleagues who join from now on
+// choose their own.
+func SetLocation(ctx context.Context, q store.DBTX, o *store.Order, raw string) error {
+	o.Location = CleanText(&raw, LocationMax)
+	if err := store.UpdateOrder(ctx, q, o); err != nil {
+		return err
+	}
+	if o.Location == nil {
+		return nil
+	}
+	return store.SetLinesLocation(ctx, q, o.ID, *o.Location)
+}
+
 // SendUpdate is the buyer's update to everyone who joined: Ordered, On the
 // way or Ready, with an optional message that replaces any earlier one
 // (sharing.py send_update). An update never moves an order backwards. Ready

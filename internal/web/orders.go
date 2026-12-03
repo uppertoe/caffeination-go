@@ -35,7 +35,6 @@ func (s *Server) orderRoutes(rt *router.Router) {
 	rt.HandleFunc("GET /orders/{order_id}/delete", member, s.advanceDeleteConfirm)
 	both("POST", "/clear", s.orderClear)
 	both("GET", "/live", s.orderLive)
-	rt.HandleFunc("GET /order/share", member, s.shareForm)
 	both("GET", "/share/panel", s.sharePanel)
 	rt.HandleFunc("POST /order/share", member, s.shareSubmit)
 	rt.HandleFunc("POST /order/share/stop", member, s.shareStop)
@@ -53,6 +52,9 @@ func (s *Server) orderRoutes(rt *router.Router) {
 	}))
 	both("POST", "/closing", s.sharedOrderAction(func(r *http.Request, tx store.DBTX, o *store.Order, f menu.Form) error {
 		return sharing.SetClosingTime(r.Context(), tx, o, f["closes_at"], s.now(), s.tz)
+	}))
+	both("POST", "/location", s.sharedOrderActionTo("_share_place_done.html", func(r *http.Request, tx store.DBTX, o *store.Order, f menu.Form) error {
+		return sharing.SetLocation(r.Context(), tx, o, f["location"])
 	}))
 	both("POST", "/status", s.orderStatus)
 }
@@ -352,16 +354,14 @@ func (s *Server) orderLive(w http.ResponseWriter, r *http.Request) {
 	s.renderPartial(w, r, http.StatusOK, "_order_live.html", p)
 }
 
-func (s *Server) shareForm(w http.ResponseWriter, r *http.Request) {
-	if _, err := s.currentUser(w, r); err != nil {
-		s.fail(w, r, err)
-		return
-	}
-	s.shareDialog(w, r, s.newShareForm(menu.Form{}, "", false), http.StatusOK)
-}
-
 // sharePanelResponse answers with the sharing panel, which swaps itself.
 func (s *Server) sharePanelResponse(w http.ResponseWriter, r *http.Request, u store.User, orderID *int64, status int, adjust func(*orderPage)) {
+	s.sharePanelResponseTo(w, r, "_share_panel.html", u, orderID, status, adjust)
+}
+
+// sharePanelResponseTo answers with tmpl, which holds the sharing panel and
+// may add other parts out of band.
+func (s *Server) sharePanelResponseTo(w http.ResponseWriter, r *http.Request, tmpl string, u store.User, orderID *int64, status int, adjust func(*orderPage)) {
 	p, err := s.orderSection(r.Context(), u, orderID)
 	if err != nil {
 		s.fail(w, r, err)
@@ -374,7 +374,7 @@ func (s *Server) sharePanelResponse(w http.ResponseWriter, r *http.Request, u st
 	if adjust != nil {
 		adjust(p)
 	}
-	s.renderPartial(w, r, status, "_share_panel.html", p)
+	s.renderPartial(w, r, status, tmpl, p)
 }
 
 func (s *Server) sharePanel(w http.ResponseWriter, r *http.Request) {
@@ -472,6 +472,12 @@ func (s *Server) shareStop(w http.ResponseWriter, r *http.Request) {
 // orders; on any other order (a stale page) it changes nothing and shows the
 // panel again. A refused closing time comes back with the panel, as 422.
 func (s *Server) sharedOrderAction(action func(*http.Request, store.DBTX, *store.Order, menu.Form) error) http.HandlerFunc {
+	return s.sharedOrderActionTo("_share_panel.html", action)
+}
+
+// sharedOrderActionTo is sharedOrderAction answering with tmpl, for an
+// action that changes more than the panel.
+func (s *Server) sharedOrderActionTo(tmpl string, action func(*http.Request, store.DBTX, *store.Order, menu.Form) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		u, orderID, ok := s.orderRequest(w, r)
 		if !ok {
@@ -498,7 +504,7 @@ func (s *Server) sharedOrderAction(action func(*http.Request, store.DBTX, *store
 		if closingError != "" {
 			status = http.StatusUnprocessableEntity
 		}
-		s.sharePanelResponse(w, r, u, orderID, status, func(p *orderPage) {
+		s.sharePanelResponseTo(w, r, tmpl, u, orderID, status, func(p *orderPage) {
 			p.ClosingError, p.ClosingValue = closingError, closingValue
 		})
 	}

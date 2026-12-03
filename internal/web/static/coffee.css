@@ -2095,11 +2095,11 @@ html.save-failed .failed-note { color: var(--ink-strong); }
 }
 
 .order-page-top h1 { margin: 0.5rem 0 0; font-size: 1.6rem; }
-.share-closing { margin-top: 0.8rem; }
+.share-closing, .share-place { margin-top: 0.8rem; }
 /* The buttons above the form are all hidden while it is open, so the form
    takes their place rather than adding its own space below them. */
-.share-actions + .share-closing { margin-top: 0; }
-.share-closing input { margin-bottom: 0.6rem; }
+.share-actions + .share-closing, .share-actions + .share-place { margin-top: 0; }
+.share-closing input, .share-place input { margin-bottom: 0.6rem; }
 
 @media (min-width: 1000px) {
   /* Advance orders follow the everyday order in the pinned column. */
@@ -2263,7 +2263,7 @@ a.share-step { display: inline-flex; text-decoration: none; }
 .share-option > small { color: var(--ink-muted); font-size: 0.82rem; line-height: 1.35; text-align: center; }
 /* The closing-time form ends with its own space, as the links above it do,
    before the order's facts. */
-.share-closing { margin-bottom: 1rem; }
+.share-closing, .share-place { margin-bottom: 1rem; }
 
 /* ---- An advance order: a separate session -------------------------------- *
    Its own palette (slate rather than the everyday order's caramel, which

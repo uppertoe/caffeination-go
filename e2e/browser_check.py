@@ -307,24 +307,12 @@ class Run:
 
     def share(self, page: Page, w: Watch) -> str:
         """Shares the order and returns its join link."""
-        w.step = "share dialog"
+        w.step = "share at once"
         page.locator("#share-panel").get_by_role("button", name="Share this order").click()
-        dlg = page.locator("#share-dialog dialog")
-        expect(dlg).to_be_visible()
-        when = dlg.locator("input[name=closes_at]")
-        expect(when).to_be_hidden()
-        dlg.get_by_label("At a time I choose").check()
-        expect(when).to_be_visible()
-        expect(when).to_be_enabled()
-        dlg.get_by_label("In 30 minutes").check()
-        expect(when).to_be_hidden()
-        expect(when).to_be_disabled()
-        dlg.locator("input[name=name]").fill(f"Check {self.tag}")
-        dlg.get_by_role("button", name="Share this order").click()
         panel = page.locator("#share-panel.share-panel")
         expect(panel).to_be_visible()
         self.settle(page, w)
-        self.check(w, not dlg.is_visible(), "the share dialog stayed open")
+        self.check(w, not page.locator("#share-dialog dialog").is_visible(), "sharing opened a dialog")
         w.step = "share panel"
         qr = panel.locator(".share-qr svg")
         expect(qr).to_be_visible()
@@ -343,6 +331,29 @@ class Run:
         self.settle(page, w)
         self.shot(page, "shared")
         return url
+
+    def set_place(self, page: Page, w: Watch):
+        """One place for every drink, after colleagues chose their own."""
+        w.step = "one place"
+        self.goto(page, w, "/")
+        panel = page.locator("#share-panel")
+        form = panel.locator("form.share-place")
+        expect(form).to_be_hidden()
+        panel.get_by_role("button", name="Set one place for every drink").click()
+        expect(form).to_be_visible()
+        form.get_by_role("button", name="Cancel").click()
+        expect(form).to_be_hidden()
+        panel.get_by_role("button", name="Set one place for every drink").click()
+        self.shot(page, "place-form")
+        form.locator("input[name=location]").fill("Seminar room 2")
+        form.get_by_role("button", name="Save place").click()
+        expect(page.locator("#share-panel")).to_contain_text("Deliver to Seminar room 2")
+        self.settle(page, w)
+        expect(page.locator("#share-panel form.share-place")).to_be_hidden()
+        expect(page.locator("#share-panel").get_by_role("button", name="Change the place")).to_be_visible()
+        self.check(w, "PACU" not in page.locator("#order-section").inner_text(),
+                   "a colleague's own place survived the order's place")
+        self.shot(page, "place-set")
 
     def stop_sharing(self, page: Page, w: Watch):
         w.step = "stop sharing"
@@ -604,6 +615,7 @@ def j_share(r, page, w, state):
     r.goto(page, w, "/")
     url = r.share(page, w)
     r.joiners(page, w, url)
+    r.set_place(page, w)
     r.stop_sharing(page, w)
 
 

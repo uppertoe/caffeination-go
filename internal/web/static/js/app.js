@@ -261,13 +261,18 @@ document.addEventListener("alpine:init", () => {
     });
   });
 
-  /* The sharing panel: changing an advance order's closing time. */
+  /* The sharing panel: changing an advance order's closing time, or the
+     one place for every drink. One form at a time; the links hide while
+     either is open. */
   Alpine.data("sharePanel", function () {
     return {
       changing: this.$el.dataset.changing === "true",
-      get notChanging() { return !this.changing; },
-      startChange() { this.changing = true; },
+      placing: false,
+      get notChanging() { return !this.changing && !this.placing; },
+      startChange() { this.changing = true; this.placing = false; },
       stopChange() { this.changing = false; },
+      startPlace() { this.placing = true; this.changing = false; },
+      stopPlace() { this.placing = false; },
     };
   });
 
