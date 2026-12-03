@@ -442,7 +442,7 @@ func TestAnOrderWideLocationReplacesTheFieldPage(t *testing.T) {
 	sarah.onboard("Sarah", "base_id", "flat_white")
 	code := sarah.share("location", "Seminar room 2", "name", "Tuesday education meeting")
 	r := T(tom.get("/j/" + code))
-	wantIn(t, r, "Tuesday education meeting", "Seminar room 2")
+	wantIn(t, r, "Tuesday education meeting", "Pick up from Seminar room 2")
 	wantNotIn(t, r, `name="location"`)
 	tom.post("/j/"+code+"/guest", form("display_name", "Tom", "base_id", "latte", "location", "Elsewhere"))
 	if a.items()[0].Location != nil {

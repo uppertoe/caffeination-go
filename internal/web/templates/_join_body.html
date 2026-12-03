@@ -54,7 +54,7 @@
     <p>{{.OwnerName}} is taking orders until {{.Until}}.</p>
     {{- if .HasOrderLocation}}
     <ul class="share-cells">
-      <li>{{template "icon" "pin"}}<span>Deliver to {{text_of .OrderLocation}}</span></li>
+      <li>{{template "icon" "pin"}}<span>Pick up from {{text_of .OrderLocation}}</span></li>
       <li>{{template "icon" "cup"}}<span>{{.Count}} of {{.MaxDrinks}} {{if .OneDrink}}drink{{else}}drinks{{end}}</span></li>
     </ul>
     {{- end}}
@@ -245,7 +245,7 @@
    with (dict "P" page "ID" the input's id). */}}
 {{define "join_location" -}}
 {{- if .P.HasOrderLocation}}
-<ul class="share-cells join-cells-one"><li>{{template "icon" "pin"}}<span>Deliver to {{text_of .P.OrderLocation}}</span></li></ul>
+<ul class="share-cells join-cells-one"><li>{{template "icon" "pin"}}<span>Pick up from {{text_of .P.OrderLocation}}</span></li></ul>
 {{- else}}
 <label for="{{.ID}}">Deliver to:</label>
 <input id="{{.ID}}" type="text" name="location" maxlength="60" autocomplete="off"
@@ -281,7 +281,7 @@
 <ul class="share-cells">
   {{- if not .L.IsSelf}}<li class="join-who">{{template "icon" "guest"}}<span>{{.L.NameText}}{{if .L.Guest}} (guest){{end}}</span></li>{{end}}
   <li>{{template "icon" "cup"}}<span>{{if .L.OneOffDrink}}One-off: {{end}}{{.L.Drink}}</span></li>
-  <li{{if not .L.HasLocation}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if .L.HasLocation}}Deliver to {{text_of .L.Location}}{{else}}Collect from {{.P.OwnerName}}{{end}}</span></li>
+  <li{{if not .L.HasLocation}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if and .L.HasLocation .P.HasOrderLocation}}Pick up from {{text_of .L.Location}}{{else if .L.HasLocation}}Deliver to {{text_of .L.Location}}{{else}}Collect from {{.P.OwnerName}}{{end}}</span></li>
 </ul>
 {{- end}}
 

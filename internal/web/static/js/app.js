@@ -261,8 +261,8 @@ document.addEventListener("alpine:init", () => {
     });
   });
 
-  /* The sharing panel: changing an advance order's closing time, or the
-     one place for every drink. One form at a time; the links hide while
+  /* The sharing panel: changing an advance order's closing time, the one
+     place for every drink, and stopping sharing. One form at a time; the links hide while
      either is open. */
   Alpine.data("sharePanel", function () {
     return {
@@ -273,16 +273,14 @@ document.addEventListener("alpine:init", () => {
       stopChange() { this.changing = false; },
       startPlace() { this.placing = true; this.changing = false; },
       stopPlace() { this.placing = false; },
+      // Stopping sharing, from the × or the button at the foot, asks first.
+      stopping: false,
+      askStop() { this.stopping = true; },
+      cancelStop() { this.stopping = false; },
     };
   });
 
   /* Stopping sharing, confirmed in a dialog. */
-  Alpine.data("shareStop", () => ({
-    stopping: false,
-    ask() { this.stopping = true; },
-    cancel() { this.stopping = false; },
-  }));
-
   /* Replacing the code, confirmed in a dialog. */
   Alpine.data("shareReplace", () => ({
     confirming: false,

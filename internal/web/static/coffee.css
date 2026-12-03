@@ -1922,6 +1922,26 @@ html.save-failed .failed-note { color: var(--ink-strong); }
   border-radius: 50%;
 }
 .share-stepper-value { min-width: 5.5rem; text-align: center; }
+/* Stopping sharing: a plain button at the foot of the panel, in the
+   danger colour, that opens the same confirmation as the ×. */
+.share-stop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  margin: 1.2rem 0 0;
+  --pico-color: var(--danger);
+  --pico-border-color: var(--danger);
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.share-stop:hover, .share-stop:focus-visible {
+  --pico-color: var(--danger-ink);
+  background: var(--danger);
+  color: var(--danger-ink);
+}
+.share-stop .share-icon { width: 1rem; height: 1rem; stroke: currentColor; }
 .share-replace {
   display: flex;
   align-items: center;
@@ -2099,7 +2119,17 @@ html.save-failed .failed-note { color: var(--ink-strong); }
 /* The buttons above the form are all hidden while it is open, so the form
    takes their place rather than adding its own space below them. */
 .share-actions + .share-closing, .share-actions + .share-place { margin-top: 0; }
-.share-closing input, .share-place input { margin-bottom: 0.6rem; }
+.share-closing input { margin-bottom: 0.6rem; }
+/* The place field's help sits clear of the field and of the buttons below,
+   in the muted grey of the panel's other help text. */
+.share-place input { margin-bottom: 0; }
+.share-place label > small {
+  display: block;
+  margin: 0.55rem 0 1rem;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
 
 @media (min-width: 1000px) {
   /* Advance orders follow the everyday order in the pinned column. */
@@ -2129,7 +2159,7 @@ html.save-failed .failed-note { color: var(--ink-strong); }
    panel's notification control under "Copy link". */
 /* The save row sits at the foot of the join card, after its buttons. */
 .join-body .join-save-usual { margin-top: 1.25rem; grid-template-areas: "title chev"; }
-.share-notify { margin-top: 0.5rem; font-size: 0.88rem; color: var(--ink-muted); }
+.share-notify { margin: 0.5rem 0 0.9rem; font-size: 0.88rem; color: var(--ink-muted); }
 .share-notify p { margin: 0; }
 .share-notify .link-button { font-size: inherit; }
 

@@ -719,7 +719,7 @@ func TestShareThisOrderSharesAtOnceWithTheDefaults(t *testing.T) {
 	before := a.clock.now()
 	body := T(me.post("/order/share", nil))
 	wantIn(t, body, "Colleagues can add a drink with this code:", "<svg", "1 of 8 drinks",
-		"Each colleague chooses where to deliver", "Set one place for every drink")
+		"Each colleague specifies a delivery location", "Set pick-up location")
 	o := a.everyday("Me")
 	if o.Code == nil || o.Name != nil || o.Location != nil || o.MaxDrinks != 8 {
 		t.Fatalf("code %v, name %v, place %v, cap %d", o.Code, o.Name, o.Location, o.MaxDrinks)
@@ -739,7 +739,7 @@ func TestSettingOnePlaceOverridesEveryDrink(t *testing.T) {
 	code := sarah.share()
 	tom.post("/j/"+code+"/guest", form("display_name", "Tom", "base_id", "latte", "location", "Theatre 3"))
 	body := T(sarah.post("/order/location", form("location", "  Seminar   room 2 ")))
-	wantIn(t, body, "Deliver to Seminar room 2", "Change the place", `value="Seminar room 2"`,
+	wantIn(t, body, "Pick up from Seminar room 2", "Change pick-up location", `value="Seminar room 2"`,
 		`id="order-list" hx-swap-oob="true"`)
 	wantNotIn(t, body, "Theatre 3")
 	if o := a.everyday("Sarah"); o.Location == nil || *o.Location != "Seminar room 2" {
@@ -753,7 +753,7 @@ func TestSettingOnePlaceOverridesEveryDrink(t *testing.T) {
 	wantNotIn(t, T(priya.get("/j/"+code)), `name="location"`)
 
 	cleared := T(sarah.post("/order/location", form("location", " ")))
-	wantIn(t, cleared, "Each colleague chooses where to deliver", "Set one place for every drink")
+	wantIn(t, cleared, "Each colleague specifies a delivery location", "Set pick-up location")
 	if o := a.everyday("Sarah"); o.Location != nil {
 		t.Fatalf("order place %v", o.Location)
 	}
@@ -785,7 +785,7 @@ func TestSharingAtOnceGivesACodeAndAThirtyMinuteWindow(t *testing.T) {
 	body := T(w)
 	code := codeIn(t, body)
 	wantIn(t, body, "Colleagues can add a drink with this code:", "<svg", "1 of 8 drinks", "0 by code",
-		"Each colleague chooses where to deliver")
+		"Each colleague specifies a delivery location")
 	o := a.everyday("Me")
 	if o.Code == nil || *o.Code != strings.ReplaceAll(code, " ", "") {
 		t.Fatalf("code %v, shown %s", o.Code, code)
@@ -817,7 +817,7 @@ func TestSharingWithAChosenTimeNameLocationAndCap(t *testing.T) {
 	body := T(me.post("/order/share", form("when", "chosen", "closes_at", when,
 		"name", "  Tuesday   education meeting ", "location", "Seminar room 2", "max_drinks", "12")))
 	wantIn(t, body, "<h2>Tuesday education meeting</h2>", "Seminar room 2", "1 of 12 drinks")
-	wantNotIn(t, body, "Each colleague chooses where to deliver")
+	wantNotIn(t, body, "Each colleague specifies a delivery location")
 	// Not today, so the day is shown with the time.
 	if !regexp.MustCompile(`Joins close at \d{1,2}:\d{2} [ap]m, \w{3} \d{1,2} \w{3}`).MatchString(body) {
 		t.Errorf("no closing day in %.3000s", body)
@@ -859,7 +859,7 @@ func TestClosingAndReopeningJoins(t *testing.T) {
 	me.onboard("Me", "base_id", "latte")
 	me.post("/order/share", form("when", "soon"))
 	closed := T(me.post("/order/joins/close", nil))
-	wantIn(t, closed, `aria-current="step">Locked</li>`, "Closed at", "Reopen for 15 minutes", `class="share-code"`)
+	wantIn(t, closed, `aria-current="step">Locked</li>`, "Closed at", "Unlock the order", `class="share-code"`)
 	reopened := T(me.post("/order/joins/extend", nil))
 	wantIn(t, reopened, "Joins close at")
 	if d := a.everyday("Me").JoinsCloseAt.Sub(a.clock.now()); d <= 14*time.Minute || d > 15*time.Minute {
@@ -1075,7 +1075,7 @@ func TestLockThenTellColleaguesStepsNeverMove(t *testing.T) {
 	a.guest(a.everyday("Sarah"), joining.NewJoinerID(), "Tom", nil, "base_id", "latte")
 	locked := T(sarah.post("/order/joins/close", nil))
 	wantIn(t, locked, `aria-current="step">Locked</li>`, `<form class="share-update"`, "<fieldset>",
-		`class="share-code"`, "Tell colleagues it is ready", "Reopen for 15 minutes")
+		`class="share-code"`, "Tell colleagues it is ready", "Unlock the order")
 	wantNotIn(t, between(t, locked, `class="share-stages"`, "</ol>"), "Ordered")
 }
 
@@ -1292,7 +1292,7 @@ func TestStopSharingIsOfferedAfterClosingWhileNobodyHasJoined(t *testing.T) {
 	sarah := newApp(t).client()
 	sarah.onboard("Sarah", "base_id", "latte")
 	sarah.share()
-	wantIn(t, T(sarah.post("/order/joins/close", nil)), "Reopen for 15 minutes", "Stop sharing")
+	wantIn(t, T(sarah.post("/order/joins/close", nil)), "Unlock the order", "Stop sharing")
 }
 
 func TestTheSharePanelOffersTheJoinLinkToCopy(t *testing.T) {

@@ -53,16 +53,17 @@
   x-data="sharePanel"
   data-changing="{{if .ClosingError}}true{{end}}"
 >
-  {{- /* The × (everyday orders only) stops sharing. Once the order is ready
-     it only puts the panel away, as Close does; otherwise it asks first. */}}
+  {{- /* The × (everyday orders only) stops sharing, as does the Stop
+     sharing button at the foot of the panel. Once the order is ready the ×
+     only puts the panel away, as Close does; otherwise both ask first. */}}
   {{- $stoppable := and (ne $s.Kind "advance") (not $s.Placed)}}
-  <header class="share-head" x-data="shareStop" x-on:keydown.escape.window="cancel">
+  <header class="share-head" x-on:keydown.escape.window="cancelStop">
     <h2>{{if and $s.Name (not .OrderID)}}{{text_of $s.Name}}{{else}}Shared order{{end}}</h2>
     {{- if and $stoppable $done}}
     <button type="button" class="share-x" aria-label="Close" title="Close" hx-get="{{.OB}}" hx-target="#order-section" hx-swap="outerHTML show:window:top">{{template "icon" "close"}}</button>
     {{- else if $stoppable}}
-    <button type="button" class="share-x" aria-label="Stop sharing" title="Stop sharing" x-on:click="ask">{{template "icon" "close"}}</button>
-    <dialog x-bind:open="stopping" x-on:click.self="cancel">
+    <button type="button" class="share-x" aria-label="Stop sharing" title="Stop sharing" x-on:click="askStop">{{template "icon" "close"}}</button>
+    <dialog x-bind:open="stopping" x-on:click.self="cancelStop">
       <article>
         <header><strong>Stop sharing</strong></header>
         <ul class="share-cells advance-delete-facts">
@@ -75,7 +76,7 @@
           <li>Your own order stays as it is.</li>
         </ul>
         <footer>
-          <button type="button" class="secondary outline" x-on:click="cancel">Keep sharing</button>
+          <button type="button" class="secondary outline" x-on:click="cancelStop">Keep sharing</button>
           <button type="button" class="danger-solid" hx-post="/order/share/stop" hx-target="#order-section" hx-swap="outerHTML">Stop sharing</button>
         </footer>
       </article>
@@ -88,7 +89,7 @@
     <li>{{template "icon" "send"}}<span>{{text_of $s.StatusLabel}}</span></li>
     <li>{{template "icon" "cup"}}<span>{{$s.DrinkCount}} {{if eq $s.DrinkCount 1}}drink{{else}}drinks{{end}}</span></li>
     <li>{{template "icon" "code"}}<span>{{$s.ByCode}} by code</span></li>
-    <li{{if not $s.Location}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if $s.Location}}Deliver to {{text_of $s.Location}}{{else}}Each colleague chooses where to deliver{{end}}</span></li>
+    <li{{if not $s.Location}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if $s.Location}}Pick up from {{text_of $s.Location}}{{else}}Each colleague specifies a delivery location{{end}}</span></li>
   </ul>
   {{- if $s.StatusMessage}}
   <div class="share-message">
@@ -147,21 +148,24 @@
     {{- end -}}
   </p>
   {{- end}}
+  {{- if and $s.Closed (not $done)}}
+  {{- /* Unlocking reopens the order to joins for fifteen minutes. */}}
+  <button type="button" class="share-step secondary outline" hx-post="{{.OB}}/joins/extend">{{template "icon" "unlock"}}<span>Unlock the order</span></button>
+  {{- else}}
   <button type="button" class="share-step{{if $s.Closed}} is-done-step{{end}}" hx-post="{{.OB}}/joins/close"{{if or $s.Closed $done}} disabled{{end}}>{{template "icon" "lock"}}<span>Lock the order</span></button>
+  {{- end}}
   {{template "share_ready_form" (dict "OB" .OB "Enabled" $s.Closed "Done" $done "Message" .ReadyMessage)}}
   <div class="share-links">
     {{- if $done}}
     <span class="link-button share-links-note">Colleagues have been told that it is ready.</span>
-    {{- else if $s.Closed}}
-    <button type="button" class="link-button" hx-post="{{.OB}}/joins/extend" x-show="notChanging">Reopen for 15 minutes</button>
-    {{- else if ne $s.Kind "advance"}}
+    {{- else if and (not $s.Closed) (ne $s.Kind "advance")}}
     <button type="button" class="link-button" hx-post="{{.OB}}/joins/extend">Allow 15 more minutes</button>
     {{- end}}
     {{- if and (eq $s.Kind "advance") (not $done)}}
     <button type="button" class="link-button" x-on:click="startChange" x-show="notChanging">Change closing time</button>
     {{- end}}
     {{- if not $done}}
-    <button type="button" class="link-button" x-on:click="startPlace" x-show="notChanging">{{if $s.Location}}Change the place{{else}}Set one place for every drink{{end}}</button>
+    <button type="button" class="link-button" x-on:click="startPlace" x-show="notChanging">{{if $s.Location}}Change pick-up location{{else}}Set pick-up location{{end}}</button>
     {{- end}}
   </div>
   {{- if not $done}}
@@ -169,12 +173,12 @@
      drinks already added; an empty field clears it. */}}
   <form class="share-place" hx-post="{{.OB}}/location" x-show="placing" x-cloak>
     <label>
-      Deliver every drink to:
+      Pick-up location for every drink:
       <input type="text" name="location" maxlength="60" autocomplete="off" value="{{text_of $s.Location}}" aria-describedby="share-place-help">
-      <small id="share-place-help">Every drink in this order, including drinks already added, will be delivered to this place. If you leave the field empty, colleagues who join from now on can choose their own place.</small>
+      <small id="share-place-help">Colleagues will pick up every drink in this order, including drinks already added, from this location. If you leave the field empty, each colleague who joins from now on specifies a delivery location.</small>
     </label>
     <div class="share-actions">
-      <button type="submit">Save place</button>
+      <button type="submit">Save location</button>
       <button type="button" class="secondary outline" x-on:click="stopPlace">Cancel</button>
     </div>
   </form>
@@ -198,7 +202,7 @@
     <li>{{if $s.Closed}}{{template "icon" "lock"}}{{else}}{{template "icon" "clock"}}{{end}}<span>{{if $s.Closed}}Closed at{{else}}Joins close at{{end}} {{$s.ClosesLabel}}</span></li>
     <li{{if $s.Full}} class="is-alert"{{end}}>{{template "icon" "cup"}}<span>{{$s.DrinkCount}} of {{$s.MaxDrinks}} {{if eq $s.MaxDrinks 1}}drink{{else}}drinks{{end}}</span></li>
     <li>{{template "icon" "code"}}<span>{{$s.ByCode}} by code</span></li>
-    <li{{if not $s.Location}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if $s.Location}}Deliver to {{text_of $s.Location}}{{else}}Each colleague chooses where to deliver{{end}}</span></li>
+    <li{{if not $s.Location}} class="is-missing"{{end}}>{{template "icon" "pin"}}<span>{{if $s.Location}}Pick up from {{text_of $s.Location}}{{else}}Each colleague specifies a delivery location{{end}}</span></li>
   </ul>
     <div class="share-stepper" role="group" aria-label="Drinks allowed">
       <span class="share-stepper-label">Drinks allowed:</span>
@@ -234,6 +238,9 @@
       </article>
     </dialog>
   </div>
+  {{- if and $stoppable (not $done)}}
+  <button type="button" class="secondary outline share-stop" x-on:click="askStop">{{template "icon" "close"}}<span>Stop sharing</span></button>
+  {{- end}}
   {{- end}}
 </article>
 {{- else}}
